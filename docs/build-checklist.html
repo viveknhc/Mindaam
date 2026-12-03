@@ -1,0 +1,596 @@
+<title>Calling App Build Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky summary bar (overall progress + filters) over a module index rail and a single column of module checklists. */
+:root {
+  --bg: #f8f7fa;
+  --surface: #ffffff;
+  --fg: #1d1a22;
+  --muted: #69637a;
+  --line: #e5e2ec;
+  --accent: #b0315f;
+  --accent-soft: #f8e6ee;
+  --done: #1d7a52;
+  --done-soft: #e1f3ea;
+  --t-build: #4a4fb8; --t-build-soft: #e8e9fb;
+  --t-test: #8a5a00;  --t-test-soft: #fbf0d9;
+  --t-ci: #0f6f86;    --t-ci-soft: #dff2f7;
+  --t-ops: #6b4aa8;   --t-ops-soft: #efe8fb;
+  --t-store: #b0315f; --t-store-soft: #f8e6ee;
+  --f-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141217; --surface: #1c1a21; --fg: #eeebf3; --muted: #a49eb2; --line: #312d39;
+    --accent: #f07aa5; --accent-soft: #3a1f2b; --done: #5fcf9b; --done-soft: #16301f;
+    --t-build: #a3a7ff; --t-build-soft: #262850; --t-test: #f0b851; --t-test-soft: #352a14;
+    --t-ci: #6fd0e6; --t-ci-soft: #14313a; --t-ops: #c4a6ff; --t-ops-soft: #2c2142;
+    --t-store: #f07aa5; --t-store-soft: #3a1f2b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141217; --surface: #1c1a21; --fg: #eeebf3; --muted: #a49eb2; --line: #312d39;
+  --accent: #f07aa5; --accent-soft: #3a1f2b; --done: #5fcf9b; --done-soft: #16301f;
+  --t-build: #a3a7ff; --t-build-soft: #262850; --t-test: #f0b851; --t-test-soft: #352a14;
+  --t-ci: #6fd0e6; --t-ci-soft: #14313a; --t-ops: #c4a6ff; --t-ops-soft: #2c2142;
+  --t-store: #f07aa5; --t-store-soft: #3a1f2b; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.pad { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.inner { max-width: 1180px; margin: 0 auto; }
+h1, h2 { font-family: var(--f-display); margin: 0; text-wrap: balance; line-height: 1.25; }
+h1 { font-size: clamp(24px, 4vw, 32px); font-weight: 700; letter-spacing: -.02em; }
+h2 { font-size: 18px; font-weight: 600; }
+p { margin: 0; }
+
+header.intro { padding-block: 32px 20px; }
+header.intro .inner { display: grid; gap: 8px; }
+.eyebrow { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.lede { color: var(--muted); max-width: 70ch; }
+
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-block: 1px solid var(--line); padding-block: 12px; }
+.bar .inner { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.overall { display: flex; align-items: center; gap: 14px; flex: 1 1 280px; min-width: 0; }
+.big { font-family: var(--f-display); font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3.2ch; }
+.overall .meter { flex: 1; }
+.overall small { display: block; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.meter { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.meter > i { display: block; height: 100%; background: var(--done); border-radius: inherit; transition: width .3s ease; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.filters button, .toggle { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.filters button:focus-visible, .toggle:focus-visible, a:focus-visible, input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 2px; }
+.toggle { display: inline-flex; align-items: center; gap: 6px; }
+.status { font-size: 12.5px; color: var(--muted); width: 100%; }
+.status.warn { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; padding-block: 24px 80px; }
+nav.rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 120px); align-self: start; max-height: calc(100vh - 140px); overflow-y: auto; }
+nav.rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.rail a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 7px 10px; border-radius: 8px; text-decoration: none; color: var(--fg); font-size: 13.5px; }
+nav.rail a:hover { background: var(--surface); }
+nav.rail .n { font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+nav.rail .meter { grid-column: 1 / -1; height: 3px; }
+nav.rail a.complete .n { color: var(--done); }
+
+main { min-width: 0; display: grid; gap: 20px; }
+.module { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; scroll-margin-top: 130px; }
+.module > header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 16px 18px; cursor: pointer; user-select: none; }
+.mnum { font-family: var(--f-mono); font-size: 12px; color: var(--muted); width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line); }
+.module.complete .mnum { background: var(--done-soft); color: var(--done); border-color: transparent; }
+.mhead p { color: var(--muted); font-size: 13px; }
+.mcount { text-align: right; font-family: var(--f-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+.mcount .meter { width: 90px; margin-top: 6px; height: 5px; }
+.chev { transition: transform .2s; display: inline-block; color: var(--muted); margin-left: 6px; }
+.module.closed .chev { transform: rotate(-90deg); }
+.module.closed ul { display: none; }
+.module ul { list-style: none; margin: 0; padding: 0 0 8px; border-top: 1px solid var(--line); }
+.module li { border-bottom: 1px solid var(--line); }
+.module li:last-child { border-bottom: 0; }
+.module li[hidden] { display: none; }
+label.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 11px 18px; cursor: pointer; }
+label.item:hover { background: var(--bg); }
+label.item input { position: absolute; opacity: 0; pointer-events: none; }
+.box { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--muted); display: grid; place-items: center; margin-top: 1px; background: var(--surface); }
+.box svg { width: 13px; height: 13px; opacity: 0; }
+input:checked + .box { background: var(--done); border-color: var(--done); }
+input:checked + .box svg { opacity: 1; }
+input:disabled + .box { opacity: .5; }
+.txt { min-width: 0; }
+.txt b { font-weight: 500; }
+input:checked ~ .txt b { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+.txt .who { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.txt code { font-family: var(--f-mono); font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); padding: 0 4px; border-radius: 4px; }
+.tag { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.tag.build { color: var(--t-build); background: var(--t-build-soft); }
+.tag.test { color: var(--t-test); background: var(--t-test-soft); }
+.tag.ci { color: var(--t-ci); background: var(--t-ci-soft); }
+.tag.ops { color: var(--t-ops); background: var(--t-ops-soft); }
+.tag.store { color: var(--t-store); background: var(--t-store-soft); }
+.gates { padding: 12px 18px 16px; font-size: 13px; color: var(--muted); border-top: 1px dashed var(--line); }
+.gates strong { color: var(--fg); font-weight: 600; }
+.empty { padding: 14px 18px; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  nav.rail { display: none; }
+}
+@media (max-width: 520px) {
+  label.item { grid-template-columns: 22px minmax(0, 1fr); }
+  label.item .tag { grid-column: 2; justify-self: start; }
+  .mcount .meter { width: 60px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<header class="intro pad">
+  <div class="inner">
+    <span class="eyebrow">Build tracker · Flutter video &amp; audio calling app</span>
+    <h1>From empty repo to App Store</h1>
+    <p class="lede">Every step, grouped by module, in the order we build them. Tick items as they are done; the whole team sees the same progress. Tags show what kind of work each step is, so you can filter to just testing or CI/CD.</p>
+  </div>
+</header>
+
+<div class="bar pad">
+  <div class="inner">
+    <div class="overall">
+      <span class="big" id="pct">0%</span>
+      <div class="meter-wrap" style="flex:1;min-width:0">
+        <div class="meter" role="progressbar" aria-label="Overall progress" id="overallMeter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="overallFill" style="width:0%"></i></div>
+        <small id="overallText">0 of 0 steps done</small>
+      </div>
+    </div>
+    <div class="filters" role="group" aria-label="Filter by kind of work">
+      <button type="button" id="f-all" data-f="all" aria-pressed="true">All</button>
+      <button type="button" id="f-build" data-f="build" aria-pressed="false">Build</button>
+      <button type="button" id="f-test" data-f="test" aria-pressed="false">Testing</button>
+      <button type="button" id="f-ci" data-f="ci" aria-pressed="false">CI/CD</button>
+      <button type="button" id="f-ops" data-f="ops" aria-pressed="false">Infra &amp; ops</button>
+      <button type="button" id="f-store" data-f="store" aria-pressed="false">Store &amp; launch</button>
+      <button type="button" class="toggle" id="hideDone" aria-pressed="false">Hide done</button>
+    </div>
+    <p class="status" id="status">Connecting to shared progress…</p>
+  </div>
+</div>
+
+<div class="pad">
+  <div class="inner layout">
+    <nav class="rail" aria-label="Modules"><ol id="rail"></ol></nav>
+    <main id="modules"></main>
+  </div>
+</div>
+
+<script>
+// ---- Plan content: modules and steps (ids are stable; progress is stored per id) ----
+const MODULES = [
+  { id: "m00", name: "Project setup & accounts", weeks: "Week 1", items: [
+    ["setup-company", "Register company, GST, and get a D-U-N-S number for Apple", "store"],
+    ["setup-apple", "Apple Developer Program (Organization) account", "store"],
+    ["setup-play", "Google Play Console account", "store"],
+    ["setup-cloud", "Create AWS (Mumbai region), Firebase, and Agora/ZEGOCLOUD accounts", "ops"],
+    ["setup-repo", "Create GitHub monorepo: <code>apps/mobile</code>, <code>apps/admin</code>, <code>services/api</code>, <code>e2e</code>", "build"],
+    ["setup-branch", "Branch protection on <code>main</code>, PR template, CODEOWNERS, conventional commits", "ci"],
+    ["setup-secrets", "Secrets manager set up; no keys in the repo; <code>.env.example</code> files", "ops"],
+    ["setup-envs", "Define dev / staging / production environments and app flavors", "ops"],
+    ["setup-board", "Task board with one epic per module on this page", "build"],
+  ]},
+  { id: "m01", name: "Product design", weeks: "Weeks 1–2", items: [
+    ["des-flows", "User flows for male caller and female host", "build"],
+    ["des-wire", "Wireframes for every MVP screen", "build"],
+    ["des-ui", "UI kit: colours, type, buttons, cards, call screen, coin store", "build"],
+    ["des-hifi", "High-fidelity screens in Figma, light and dark", "build"],
+    ["des-admin", "Admin panel wireframes", "build"],
+    ["des-pricing", "Lock coin packs, call rates and host earning rules", "store"],
+    ["des-copy", "Terms, privacy policy, host guidelines, refund policy", "store"],
+  ]},
+  { id: "m02", name: "Backend foundation", weeks: "Weeks 3–4", items: [
+    ["be-scaffold", "NestJS project with TypeScript strict mode, ESLint, Prettier", "build"],
+    ["be-db", "PostgreSQL with Prisma; first migration and seed script", "build"],
+    ["be-redis", "Redis connection for presence, rate limits and call state", "build"],
+    ["be-docker", "Docker Compose for local API + Postgres + Redis", "ops"],
+    ["be-config", "Typed config validation, structured JSON logging, request ids", "build"],
+    ["be-errors", "Global error handler and consistent error response shape", "build"],
+    ["be-openapi", "OpenAPI (Swagger) docs generated from code", "build"],
+    ["be-health", "Health and readiness endpoints", "ops"],
+    ["be-jest", "Jest set up with coverage report and 80% threshold", "test"],
+    ["be-testcontainers", "Integration test harness with Testcontainers (real Postgres and Redis)", "test"],
+  ], gate: "API boots in Docker, health check green, first unit and integration test pass in CI." },
+  { id: "m03", name: "Flutter app foundation", weeks: "Weeks 3–4", items: [
+    ["fl-create", "Flutter project, iOS deployment target 15+, Android minSdk 24", "build"],
+    ["fl-flavors", "Flavors for dev / staging / prod with separate bundle ids", "build"],
+    ["fl-arch", "Feature-first folder structure, Riverpod, go_router", "build"],
+    ["fl-api", "Dio API client with auth interceptor, retry, typed models (freezed)", "build"],
+    ["fl-theme", "Theme and shared widgets from the UI kit", "build"],
+    ["fl-l10n", "Localization setup (English first, room for Malayalam, Tamil, Hindi)", "build"],
+    ["fl-lint", "<code>very_good_analysis</code> lints, zero warnings policy", "ci"],
+    ["fl-testsetup", "<code>flutter_test</code> + mocktail set up, coverage via <code>lcov</code>", "test"],
+    ["fl-golden", "Golden test setup for key widgets", "test"],
+  ], gate: "App runs on iPhone simulator and Android emulator in all three flavors." },
+  { id: "m04", name: "Login & onboarding", weeks: "Week 5", items: [
+    ["auth-otp", "Phone OTP login (Firebase Auth or MSG91) with resend timer", "build"],
+    ["auth-email", "Email login with verification link or code", "build"],
+    ["auth-jwt", "API issues access + refresh tokens; refresh rotation", "build"],
+    ["auth-gender", "Gender choice at sign-up, locked after save", "build"],
+    ["auth-18", "18+ confirmation and terms acceptance stored with timestamp", "build"],
+    ["auth-profile", "Profile setup: name, date of birth, languages, photos", "build"],
+    ["auth-delete", "In-app account deletion (Apple rule 5.1.1)", "build"],
+    ["auth-ratelimit", "OTP and login rate limits per phone and per IP", "build"],
+    ["auth-unit", "Unit tests: token service, OTP verification, gender lock", "test"],
+    ["auth-widget", "Widget tests: login, OTP and profile screens", "test"],
+    ["auth-int", "API integration tests: sign-up, login, refresh, delete", "test"],
+  ]},
+  { id: "m05", name: "Host verification", weeks: "Week 5", items: [
+    ["ver-selfie", "Live selfie capture in app", "build"],
+    ["ver-id", "ID document upload to S3 with signed URLs, encrypted at rest", "build"],
+    ["ver-status", "Verification status screen: pending, approved, rejected with reason", "build"],
+    ["ver-hidden", "Unapproved hosts never appear in the list (enforced in API)", "build"],
+    ["ver-cleanup", "Delete ID files after decision (data-retention rule)", "ops"],
+    ["ver-tests", "Tests: unapproved host cannot go online or receive calls", "test"],
+  ]},
+  { id: "m06", name: "Presence & host list", weeks: "Week 6", items: [
+    ["pr-socket", "Socket.IO gateway with JWT auth", "build"],
+    ["pr-online", "Host Online / Offline switch; presence stored in Redis with heartbeat expiry", "build"],
+    ["pr-busy", "Busy status while in a call", "build"],
+    ["pr-list", "Online list for men: paginated, filter by language, live updates", "build"],
+    ["pr-profile", "Host profile page with call buttons and price per minute", "build"],
+    ["pr-sessions", "Record online sessions (for online-time bonus)", "build"],
+    ["pr-unit", "Unit tests: presence expiry, busy state, list filters", "test"],
+    ["pr-widget", "Widget tests: list states (loading, empty, error, live update)", "test"],
+  ]},
+  { id: "m07", name: "Video & audio calling", weeks: "Weeks 6–9", items: [
+    ["call-sdk", "Integrate <code>agora_rtc_engine</code>; camera and mic permissions with clear prompts", "build"],
+    ["call-token", "API issues short-lived channel tokens per call", "build"],
+    ["call-state", "Call state machine on server: ringing → accepted → live → ended (with end reason)", "build"],
+    ["call-ui", "Call screen: mute, camera flip, speaker, end, live coin counter, timer", "build"],
+    ["call-callkit", "iOS: PushKit VoIP push + CallKit incoming call UI", "build"],
+    ["call-android", "Android: full-screen incoming call notification", "build"],
+    ["call-timeout", "30-second ring timeout, decline, missed call record", "build"],
+    ["call-reconnect", "Network drop handling and reconnection window", "build"],
+    ["call-bg", "Background audio mode; call continues when app is backgrounded", "build"],
+    ["call-unit", "Unit tests: call state machine, every transition and illegal transition", "test"],
+    ["call-device", "Manual test matrix on real devices: iPhone SE, 13, 15; 3 Android brands; 4G and Wi-Fi", "test"],
+  ], gate: "Two real phones complete a 10-minute video call with the app closed on the receiver's side at the start." },
+  { id: "m08", name: "Wallet & coin purchase", weeks: "Weeks 10–11", items: [
+    ["iap-products", "Create consumable products in App Store Connect and Play Console", "store"],
+    ["iap-flutter", "Coin store screen using <code>in_app_purchase</code>", "build"],
+    ["iap-verify", "Server-side receipt verification (App Store Server API, Play Developer API)", "build"],
+    ["iap-idem", "Unique transaction id; one credit per purchase even on retry", "build"],
+    ["iap-notif", "App Store Server Notifications and Play RTDN for refunds", "build"],
+    ["iap-ledger", "Ledger table: every coin movement is a row; balance derived and cached", "build"],
+    ["iap-history", "Wallet screen with balance and purchase history", "build"],
+    ["iap-unit", "Unit tests: ledger maths, duplicate receipt, refund reversal", "test"],
+    ["iap-sandbox", "Sandbox purchase test on iPhone (sandbox tester) and Play license tester", "test"],
+  ]},
+  { id: "m09", name: "Per-minute billing engine", weeks: "Weeks 11–12", items: [
+    ["bill-precheck", "Block call start if balance is below one minute", "build"],
+    ["bill-tick", "Server deducts per minute while both heartbeats are alive", "build"],
+    ["bill-warn", "Low-balance warning event to caller; auto end when coins run out", "build"],
+    ["bill-drop", "Stop billing at last heartbeat on disconnect", "build"],
+    ["bill-webhook", "Reconcile with calling SDK usage webhook; flag mismatches", "build"],
+    ["bill-host", "Credit host earnings at call end in the same transaction", "build"],
+    ["bill-lock", "Row locks so two parallel calls cannot overspend one wallet", "build"],
+    ["bill-unit", "Unit tests for every billing rule; 95% coverage on billing module", "test"],
+    ["bill-int", "Integration tests: full call billed correctly against real Postgres", "test"],
+    ["bill-chaos", "Failure tests: caller kills app, host loses network, server restart mid-call", "test"],
+  ], gate: "Billing module coverage ≥ 95%; zero ledger mismatches across 500 simulated calls." },
+  { id: "m10", name: "Host earnings & payouts", weeks: "Week 12", items: [
+    ["pay-screen", "Earnings screen: today, this week, per call, online time", "build"],
+    ["pay-bonus", "Online-time bonus rule (only counts with good answer rate)", "build"],
+    ["pay-kyc", "PAN and bank / UPI details with verification", "build"],
+    ["pay-request", "Withdrawal request with minimum amount", "build"],
+    ["pay-provider", "RazorpayX or Cashfree payout integration with webhooks", "build"],
+    ["pay-tds", "Tax deduction rule confirmed with CA and applied", "store"],
+    ["pay-tests", "Tests: earning calculation, bonus rule, payout state changes", "test"],
+  ]},
+  { id: "m11", name: "Safety & moderation", weeks: "Weeks 12–13", items: [
+    ["saf-report", "Report button on call screen and profile; ends call instantly", "build"],
+    ["saf-block", "Block: blocked user never sees or calls the blocker", "build"],
+    ["saf-scan", "Periodic frame snapshots checked for nudity; auto end and flag", "build"],
+    ["saf-suspend", "Automatic suspension after repeated reports", "build"],
+    ["saf-contact", "In-app support contact (Apple rule 1.2)", "build"],
+    ["saf-tests", "Tests: block rules in list, call start and push", "test"],
+  ]},
+  { id: "m12", name: "Notifications", weeks: "Week 13", items: [
+    ["not-fcm", "FCM + APNs setup for normal push", "build"],
+    ["not-events", "Missed call, payout status, verification result, offers", "build"],
+    ["not-prefs", "Notification settings screen", "build"],
+  ]},
+  { id: "m13", name: "Admin panel (React)", weeks: "Weeks 12–14", items: [
+    ["adm-scaffold", "React + Vite + TypeScript admin app with role-based login", "build"],
+    ["adm-dash", "Dashboard: online hosts, live calls, revenue, coins sold, payouts due", "build"],
+    ["adm-verify", "Host verification queue", "build"],
+    ["adm-users", "User search, wallet and call history, block / unblock", "build"],
+    ["adm-reports", "Reports queue with actions", "build"],
+    ["adm-pricing", "Edit coin packs, call rates, host rates, bonus rules", "build"],
+    ["adm-payouts", "Approve payouts, export statements", "build"],
+    ["adm-adjust", "Manual coin credit / refund, always logged with admin id", "build"],
+    ["adm-audit", "Audit log of every admin action", "build"],
+    ["adm-vitest", "Vitest + React Testing Library unit tests, 70% coverage", "test"],
+  ]},
+  { id: "m14", name: "Test strategy & coverage", weeks: "Runs all project", items: [
+    ["qa-pyramid", "Write test plan: unit → widget/component → integration → E2E", "test"],
+    ["qa-thresholds", "Coverage gates: API 80%, billing 95%, Flutter 70%, admin 70%", "test"],
+    ["qa-factories", "Shared test data factories and seeded staging users", "test"],
+    ["qa-pw-setup", "Playwright project in <code>/e2e</code> with TypeScript, trace on failure", "test"],
+    ["qa-pw-admin", "Playwright E2E: admin login, approve host, block user, edit pricing, approve payout", "test"],
+    ["qa-pw-api", "Playwright API tests: sign-up, buy coins (sandbox), start call, billing ticks, end call", "test"],
+    ["qa-pw-web", "Playwright E2E on Flutter web build for login and list screens (smoke only)", "test"],
+    ["qa-mobile-e2e", "Mobile E2E with Patrol (<code>integration_test</code>): login, list, start call, coin store", "test"],
+    ["qa-golden", "Golden tests for call screen, list card, wallet", "test"],
+    ["qa-contract", "API contract tests generated from OpenAPI so app and API stay in sync", "test"],
+    ["qa-load", "k6 load test: 2,000 concurrent online hosts, 500 live calls, billing ticks", "test"],
+    ["qa-security", "OWASP ZAP scan of API and admin; dependency audit", "test"],
+    ["qa-a11y", "Accessibility checks: screen reader labels, text scaling", "test"],
+    ["qa-regression", "Release regression checklist on real devices before every store build", "test"],
+  ], gate: "No pull request merges if any test fails or coverage drops below the gate." },
+  { id: "m15", name: "CI/CD pipelines", weeks: "Week 3 onward", items: [
+    ["ci-pr", "GitHub Actions on every PR: format, lint, analyze, unit tests for changed apps", "ci"],
+    ["ci-coverage", "Upload coverage to Codecov; fail PR below thresholds", "ci"],
+    ["ci-int", "Integration tests job with Postgres and Redis service containers", "ci"],
+    ["ci-cache", "Cache pub, npm and Gradle; path filters so only changed apps build", "ci"],
+    ["ci-api-image", "Build API Docker image, scan it, push to ECR on merge to main", "ci"],
+    ["ci-migrate", "Run database migrations as a separate deploy step", "ci"],
+    ["ci-staging", "Auto deploy API and admin to staging on merge to main", "ci"],
+    ["ci-pw", "Run Playwright E2E against staging after each deploy; upload report and traces", "ci"],
+    ["ci-fastlane", "Fastlane for iOS signing (match) and Android signing", "ci"],
+    ["ci-testflight", "iOS build on macOS runner (or Codemagic) and upload to TestFlight", "ci"],
+    ["ci-playinternal", "Android AAB build and upload to Play internal testing track", "ci"],
+    ["ci-prod", "Production deploy on git tag with manual approval", "ci"],
+    ["ci-rollback", "One-click rollback to previous API image", "ci"],
+    ["ci-versioning", "Automatic version and build numbers, changelog from commits", "ci"],
+  ], gate: "Merge to main → staging live and E2E green within 20 minutes, with no manual steps." },
+  { id: "m16", name: "Infrastructure & monitoring", weeks: "Weeks 4–15", items: [
+    ["inf-terraform", "Terraform for VPC, ECS, RDS, ElastiCache, S3, CloudFront", "ops"],
+    ["inf-staging", "Staging environment matching production at smaller size", "ops"],
+    ["inf-backup", "RDS automated backups and a tested restore", "ops"],
+    ["inf-sentry", "Sentry for API and admin; Firebase Crashlytics for the app", "ops"],
+    ["inf-metrics", "Dashboards: live calls, call failures, billing errors, payment failures", "ops"],
+    ["inf-alerts", "Alerts to on-call for API errors, billing mismatch, payment webhook failures", "ops"],
+    ["inf-uptime", "Uptime checks and status page", "ops"],
+    ["inf-scale", "Autoscaling rules for API and socket servers", "ops"],
+  ]},
+  { id: "m17", name: "Store submission & launch", weeks: "Weeks 15–16", items: [
+    ["st-listing", "App Store and Play listing: name, description, screenshots, 18+ rating", "store"],
+    ["st-privacy", "Privacy labels and Play Data safety form", "store"],
+    ["st-demo", "Reviewer demo accounts (caller with coins, host online during review)", "store"],
+    ["st-notes", "Review notes explaining moderation, verification and IAP", "store"],
+    ["st-beta", "TestFlight and Play closed beta with 20+ real hosts", "store"],
+    ["st-submit", "Submit to App Store and Play Store", "store"],
+    ["st-fix", "Fix review feedback and resubmit", "store"],
+    ["st-launch", "Production launch, phased release", "store"],
+  ]},
+  { id: "m18", name: "After launch", weeks: "Ongoing", items: [
+    ["post-monitor", "First two weeks: daily review of crashes, call failures and refunds", "ops"],
+    ["post-analytics", "Funnel analytics: install → sign-up → first purchase → first call", "build"],
+    ["post-phase2", "Plan phase 2: text chat, gifts, random match, referrals", "build"],
+  ]},
+];
+
+const TAGS = { build: "Build", test: "Testing", ci: "CI/CD", ops: "Infra", store: "Store" };
+const CHECK = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="var(--surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+
+// ---- State ----
+let state = {};            // itemId -> { done, by, at }
+let filter = "all";
+let hideDone = false;
+let canWrite = true;
+let mode = "connecting";   // connecting | shared | local
+let db = null, user = null, myId = null;
+let names = {};
+let closed = {};
+try { closed = JSON.parse(localStorage.getItem("closedModules") || "{}"); } catch (e) {}
+try { hideDone = localStorage.getItem("hideDone") === "1"; } catch (e) {}
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ---- Build DOM once ----
+function build() {
+  const main = $("#modules"), rail = $("#rail");
+  MODULES.forEach((m, mi) => {
+    const sec = document.createElement("section");
+    sec.className = "module" + (closed[m.id] ? " closed" : "");
+    sec.id = m.id;
+    sec.innerHTML = `
+      <header role="button" tabindex="0" aria-expanded="${!closed[m.id]}">
+        <span class="mnum">${String(mi).padStart(2, "0")}</span>
+        <div class="mhead"><h2>${esc(m.name)}<span class="chev">▾</span></h2><p>${esc(m.weeks)}</p></div>
+        <div class="mcount"><span class="c">0/0</span><div class="meter"><i style="width:0%"></i></div></div>
+      </header>
+      <ul></ul>
+      <p class="empty" hidden>No steps match this filter.</p>
+      ${m.gate ? `<p class="gates"><strong>Done when:</strong> ${esc(m.gate)}</p>` : ""}`;
+    const ul = $("ul", sec);
+    m.items.forEach(([id, text, tag]) => {
+      const li = document.createElement("li");
+      li.dataset.id = id; li.dataset.tag = tag;
+      // text is our own authored content (contains <code>), never viewer data
+      li.innerHTML = `<label class="item" for="cb-${id}">
+          <input type="checkbox" id="cb-${id}">
+          <span class="box">${CHECK}</span>
+          <span class="txt"><b>${text}</b><span class="who"></span></span>
+          <span class="tag ${tag}">${TAGS[tag]}</span>
+        </label>`;
+      $("input", li).addEventListener("change", e => toggle(id, e.target.checked));
+      ul.appendChild(li);
+    });
+    const head = $("header", sec);
+    const flip = () => {
+      const isClosed = sec.classList.toggle("closed");
+      head.setAttribute("aria-expanded", String(!isClosed));
+      closed[m.id] = isClosed;
+      try { localStorage.setItem("closedModules", JSON.stringify(closed)); } catch (e) {}
+    };
+    head.addEventListener("click", flip);
+    head.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+    main.appendChild(sec);
+
+    const li = document.createElement("li");
+    li.innerHTML = `<a href="#${m.id}"><span>${esc(m.name)}</span><span class="n">0/0</span><div class="meter"><i style="width:0%"></i></div></a>`;
+    $("a", li).addEventListener("click", e => {
+      e.preventDefault();
+      if (sec.classList.contains("closed")) head.click();
+      sec.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    });
+    rail.appendChild(li);
+  });
+
+  document.querySelectorAll(".filters [data-f]").forEach(b => b.addEventListener("click", () => {
+    filter = b.dataset.f;
+    document.querySelectorAll(".filters [data-f]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    render();
+  }));
+  const hd = $("#hideDone");
+  hd.setAttribute("aria-pressed", String(hideDone));
+  hd.addEventListener("click", () => {
+    hideDone = !hideDone;
+    hd.setAttribute("aria-pressed", String(hideDone));
+    try { localStorage.setItem("hideDone", hideDone ? "1" : "0"); } catch (e) {}
+    render();
+  });
+}
+
+function fmtDate(iso) {
+  try { return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" }); } catch (e) { return ""; }
+}
+
+// ---- Render from state ----
+function render() {
+  let total = 0, done = 0;
+  const railItems = document.querySelectorAll("#rail a");
+  MODULES.forEach((m, mi) => {
+    const sec = document.getElementById(m.id);
+    let mt = 0, md = 0, visible = 0;
+    m.items.forEach(([id, , tag]) => {
+      const s = state[id] || {};
+      const isDone = !!s.done;
+      const li = sec.querySelector(`li[data-id="${id}"]`);
+      const cb = li.querySelector("input");
+      cb.checked = isDone;
+      cb.disabled = !canWrite;
+      const who = li.querySelector(".who");
+      who.textContent = isDone && s.at ? `Done ${fmtDate(s.at)}${s.by && names[s.by] ? " by " + names[s.by] : ""}` : "";
+      // progress counts follow the active filter, so "Testing" shows testing progress
+      const inFilter = filter === "all" || tag === filter;
+      if (inFilter) { mt++; if (isDone) md++; }
+      const show = inFilter && !(hideDone && isDone);
+      li.hidden = !show;
+      if (show) visible++;
+    });
+    total += mt; done += md;
+    const pct = mt ? Math.round(md / mt * 100) : 0;
+    sec.querySelector(".mcount .c").textContent = `${md}/${mt}`;
+    sec.querySelector(".mcount .meter i").style.width = pct + "%";
+    sec.classList.toggle("complete", mt > 0 && md === mt);
+    sec.querySelector(".empty").hidden = visible > 0 || mt === 0 && filter === "all";
+    sec.hidden = mt === 0;
+    const a = railItems[mi];
+    a.querySelector(".n").textContent = `${md}/${mt}`;
+    a.querySelector(".meter i").style.width = pct + "%";
+    a.classList.toggle("complete", mt > 0 && md === mt);
+    a.parentElement.hidden = mt === 0;
+  });
+  const pct = total ? Math.round(done / total * 100) : 0;
+  $("#pct").textContent = pct + "%";
+  $("#overallFill").style.width = pct + "%";
+  $("#overallMeter").setAttribute("aria-valuenow", String(pct));
+  const label = filter === "all" ? "steps" : TAGS[filter].toLowerCase() + " steps";
+  $("#overallText").textContent = `${done} of ${total} ${label} done`;
+}
+
+function setStatus(text, warn) {
+  const el = $("#status");
+  el.textContent = text;
+  el.classList.toggle("warn", !!warn);
+}
+
+// ---- Writes ----
+const pending = {};
+async function toggle(id, checked) {
+  const entry = checked ? { done: true, by: myId || "", at: new Date().toISOString() } : { done: false, by: myId || "", at: new Date().toISOString() };
+  state[id] = entry;
+  render();
+  if (mode === "local") {
+    try { localStorage.setItem("localProgress", JSON.stringify(state)); } catch (e) {}
+    return;
+  }
+  if (!db) return;
+  // one write at a time per document
+  const prev = pending[id] || Promise.resolve();
+  pending[id] = prev.then(() => db.doc("progress/" + id).set(entry)).catch(err => {
+    if (err && err.code === "invalid_argument") {
+      canWrite = false;
+      setStatus("You can view progress but not change it. Ask the owner for Contributor access.", true);
+    } else if (err && err.code === "quota_exceeded") {
+      setStatus("Progress storage is full. Your last tick was not saved.", true);
+    } else {
+      setStatus("Could not save that change. Check your connection and try again.", true);
+    }
+    render();
+  });
+}
+
+// ---- Names for "done by" ----
+async function resolveNames() {
+  if (!user || !user.profiles) return;
+  const ids = [...new Set(Object.values(state).map(s => s.by).filter(Boolean))];
+  if (!ids.length) return;
+  try {
+    const ps = await user.profiles(ids);
+    ids.forEach(id => { names[id] = (ps[id] && ps[id].name) || "Someone"; });
+    render();
+  } catch (e) {}
+}
+
+// ---- Start ----
+function useLocal() {
+  mode = "local";
+  try { state = JSON.parse(localStorage.getItem("localProgress") || "{}"); } catch (e) { state = {}; }
+  setStatus("Shared progress is not available here. Ticks are saved in this browser only.", true);
+  render();
+}
+
+async function start() {
+  build();
+  render();
+  if (!window.claude || !window.claude.use) { useLocal(); return; }
+  try {
+    [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+  } catch (e) { db = null; }
+  if (!db) { useLocal(); return; }
+  mode = "shared";
+  if (user) {
+    try { myId = await user.id(); } catch (e) {}
+    try {
+      const w = await user.can("data.write");
+      if (w === false) { canWrite = false; }
+    } catch (e) {}
+  }
+  let loaded = false;
+  const timer = setTimeout(() => {
+    if (!loaded) setStatus("Can't reach shared progress yet. What you see may be out of date.", true);
+  }, 10000);
+  db.collection("progress").onSnapshot(snap => {
+    const next = {};
+    snap.docs.forEach(d => { const v = d.data(); if (v) next[d.id] = v; });
+    state = next;
+    if (!snap.metadata.fromCache) {
+      loaded = true; clearTimeout(timer);
+      setStatus(canWrite ? "Progress is shared with everyone who opens this page." : "View only. Ask the owner for Contributor access to tick steps.", !canWrite);
+    }
+    render();
+    resolveNames();
+  }, err => {
+    clearTimeout(timer);
+    setStatus("Shared progress stopped updating. Reload the page to reconnect.", true);
+  });
+}
+start();
+</script>

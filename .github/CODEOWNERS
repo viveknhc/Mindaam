@@ -1,0 +1,7 @@
+# Default owner for everything
+*                     @viveknhc
+
+# Money paths need an extra careful review
+/services/api/src/billing/   @viveknhc
+/services/api/src/wallet/    @viveknhc
+/services/api/src/payouts/   @viveknhc

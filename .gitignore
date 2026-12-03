@@ -1,0 +1,37 @@
+# Secrets and local env
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+key.properties
+GoogleService-Info.plist
+google-services.json
+service-account*.json
+
+# OS / editors
+.DS_Store
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+# Node
+node_modules/
+dist/
+coverage/
+*.log
+
+# Playwright
+e2e/test-results/
+e2e/playwright-report/
+e2e/blob-report/
+e2e/.auth/
+
+# Flutter / Dart (also covered by apps/mobile/.gitignore)
+.dart_tool/
+build/
