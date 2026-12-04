@@ -1,0 +1,438 @@
+// Mindaam database schema.
+// Money rules:
+//  - Coins are whole integers. Rupee amounts are stored in paise (integer).
+//  - Every coin or earnings movement is a LedgerEntry. Wallet balances are a
+//    cached sum of the ledger and are only changed in the same transaction
+//    that writes the ledger row.
+//  - Live presence (online / busy) lives in Redis, not here.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  BLOCKED
+  DELETED
+}
+
+enum VerificationStatus {
+  NOT_SUBMITTED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum CallType {
+  AUDIO
+  VIDEO
+}
+
+enum CallStatus {
+  RINGING
+  LIVE
+  ENDED
+  MISSED
+  DECLINED
+  CANCELLED
+  FAILED
+}
+
+enum CallEndReason {
+  CALLER_HUNG_UP
+  HOST_HUNG_UP
+  INSUFFICIENT_COINS
+  CONNECTION_LOST
+  REPORTED
+  MODERATION
+  RING_TIMEOUT
+  HOST_DECLINED
+  CALLER_CANCELLED
+  SERVER_ERROR
+}
+
+enum LedgerType {
+  PURCHASE
+  CALL_CHARGE
+  CALL_EARNING
+  ONLINE_BONUS
+  WELCOME_BONUS
+  REFUND
+  PURCHASE_REVERSAL
+  PAYOUT
+  PAYOUT_REVERSAL
+  ADJUSTMENT
+}
+
+enum Store {
+  APPLE
+  GOOGLE
+}
+
+enum PurchaseStatus {
+  CREDITED
+  REFUNDED
+}
+
+enum PayoutMethod {
+  UPI
+  BANK
+}
+
+enum PayoutStatus {
+  REQUESTED
+  APPROVED
+  PROCESSING
+  PAID
+  REJECTED
+  FAILED
+}
+
+enum ReportStatus {
+  OPEN
+  ACTIONED
+  DISMISSED
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  OPERATOR
+  FINANCE
+  MODERATOR
+}
+
+enum DevicePlatform {
+  IOS
+  ANDROID
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  phone           String?    @unique
+  email           String?    @unique
+  gender          Gender?
+  name            String?
+  dateOfBirth     DateTime?  @db.Date
+  languages       String[]
+  photoUrls       String[]
+  bio             String?
+  status          UserStatus @default(ACTIVE)
+  suspendedReason String?
+  ageConfirmedAt  DateTime?
+  termsAcceptedAt DateTime?
+  termsVersion    String?
+  lastSeenAt      DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  deletedAt       DateTime?
+
+  host              HostProfile?
+  wallet            Wallet?
+  ledger            LedgerEntry[]
+  refreshTokens     RefreshToken[]
+  devices           Device[]
+  purchases         CoinPurchase[]
+  callsMade         Call[]             @relation("caller")
+  callsReceived     Call[]             @relation("host")
+  onlineSessions    OnlineSession[]
+  payouts           PayoutRequest[]
+  payoutAccount     PayoutAccount?
+  reportsMade       Report[]           @relation("reporter")
+  reportsAgainst    Report[]           @relation("reported")
+  blocksMade        Block[]            @relation("blocker")
+  blockedBy         Block[]            @relation("blocked")
+  ratingsGiven      CallRating[]       @relation("rater")
+  notificationPrefs NotificationPrefs?
+
+  @@index([status])
+}
+
+model HostProfile {
+  userId             String             @id @db.Uuid
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verificationStatus VerificationStatus @default(NOT_SUBMITTED)
+  selfieKey          String?
+  idDocumentKey      String?
+  submittedAt        DateTime?
+  reviewedAt         DateTime?
+  reviewedBy         String?            @db.Uuid
+  rejectionReason    String?
+  ratingSum          Int                @default(0)
+  ratingCount        Int                @default(0)
+  totalCallSeconds   Int                @default(0)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([verificationStatus])
+}
+
+model Wallet {
+  userId        String   @id @db.Uuid
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coinBalance   Int      @default(0)
+  earningsPaise Int      @default(0)
+  updatedAt     DateTime @updatedAt
+}
+
+model LedgerEntry {
+  id          String     @id @default(uuid()) @db.Uuid
+  userId      String     @db.Uuid
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        LedgerType
+  coins       Int        @default(0)
+  paise       Int        @default(0)
+  callId      String?    @db.Uuid
+  purchaseId  String?    @db.Uuid
+  payoutId    String?    @db.Uuid
+  minuteIndex Int?
+  note        String?
+  createdBy   String?
+  createdAt   DateTime   @default(now())
+
+  @@unique([callId, type, minuteIndex])
+  @@index([userId, createdAt])
+  @@index([type, createdAt])
+}
+
+model CoinPack {
+  id              String   @id
+  name            String
+  coins           Int
+  pricePaise      Int
+  appleProductId  String   @unique
+  googleProductId String   @unique
+  highlighted     Boolean  @default(false)
+  active          Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  updatedAt       DateTime @updatedAt
+}
+
+/// Singleton row (id = "current") holding call prices and earning rules.
+model PricingConfig {
+  id                       String   @id @default("current")
+  audioCoinsPerMinute      Int      @default(10)
+  videoCoinsPerMinute      Int      @default(40)
+  hostAudioPaisePerMinute  Int      @default(200)
+  hostVideoPaisePerMinute  Int      @default(800)
+  onlineBonusPaisePerHour  Int      @default(2000)
+  onlineBonusMinAnswerRate Float    @default(0.7)
+  welcomeBonusCoins        Int      @default(0)
+  minWithdrawalPaise       Int      @default(50000)
+  tdsPercent               Float    @default(0)
+  updatedAt                DateTime @updatedAt
+  updatedBy                String?
+}
+
+model CoinPurchase {
+  id                    String         @id @default(uuid()) @db.Uuid
+  userId                String         @db.Uuid
+  user                  User           @relation(fields: [userId], references: [id])
+  store                 Store
+  productId             String
+  transactionId         String
+  originalTransactionId String?
+  coins                 Int
+  pricePaise            Int
+  status                PurchaseStatus @default(CREDITED)
+  rawPayload            Json?
+  createdAt             DateTime       @default(now())
+  refundedAt            DateTime?
+
+  @@unique([store, transactionId])
+  @@index([userId, createdAt])
+}
+
+model Call {
+  id                 String         @id @default(uuid()) @db.Uuid
+  callerId           String         @db.Uuid
+  caller             User           @relation("caller", fields: [callerId], references: [id])
+  hostId             String         @db.Uuid
+  host               User           @relation("host", fields: [hostId], references: [id])
+  type               CallType
+  status             CallStatus     @default(RINGING)
+  channelName        String         @unique
+  coinsPerMinute     Int
+  hostPaisePerMinute Int
+  createdAt          DateTime       @default(now())
+  acceptedAt         DateTime?
+  endedAt            DateTime?
+  nextChargeAt       DateTime?
+  billedMinutes      Int            @default(0)
+  coinsCharged       Int            @default(0)
+  hostEarningPaise   Int            @default(0)
+  endReason          CallEndReason?
+  endedBy            String?        @db.Uuid
+  sdkReportedSeconds Int?
+  billingMismatch    Boolean        @default(false)
+
+  rating CallRating?
+
+  @@index([callerId, createdAt])
+  @@index([hostId, createdAt])
+  @@index([status, nextChargeAt])
+}
+
+model CallRating {
+  callId    String   @id @db.Uuid
+  call      Call     @relation(fields: [callId], references: [id], onDelete: Cascade)
+  raterId   String   @db.Uuid
+  rater     User     @relation("rater", fields: [raterId], references: [id])
+  stars     Int
+  comment   String?
+  createdAt DateTime @default(now())
+}
+
+model OnlineSession {
+  id            String    @id @default(uuid()) @db.Uuid
+  hostId        String    @db.Uuid
+  host          User      @relation(fields: [hostId], references: [id])
+  onlineAt      DateTime  @default(now())
+  offlineAt     DateTime?
+  callsOffered  Int       @default(0)
+  callsAnswered Int       @default(0)
+  /// Online-time bonus credited for this session; null until the session is settled.
+  bonusPaise    Int?
+  settledAt     DateTime?
+
+  @@index([hostId, onlineAt])
+  @@index([offlineAt, settledAt])
+}
+
+model PayoutAccount {
+  userId             String       @id @db.Uuid
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  method             PayoutMethod
+  upiId              String?
+  accountName        String?
+  accountNumberLast4 String?
+  accountNumberEnc   String?
+  ifsc               String?
+  panLast4           String?
+  panEnc             String?
+  verified           Boolean      @default(false)
+  updatedAt          DateTime     @updatedAt
+}
+
+model PayoutRequest {
+  id            String       @id @default(uuid()) @db.Uuid
+  hostId        String       @db.Uuid
+  host          User         @relation(fields: [hostId], references: [id])
+  amountPaise   Int
+  tdsPaise      Int          @default(0)
+  netPaise      Int
+  method        PayoutMethod
+  destination   String
+  status        PayoutStatus @default(REQUESTED)
+  providerRef   String?
+  failureReason String?
+  reviewedBy    String?      @db.Uuid
+  createdAt     DateTime     @default(now())
+  processedAt   DateTime?
+
+  @@index([status, createdAt])
+  @@index([hostId, createdAt])
+}
+
+model Report {
+  id          String       @id @default(uuid()) @db.Uuid
+  reporterId  String       @db.Uuid
+  reporter    User         @relation("reporter", fields: [reporterId], references: [id])
+  reportedId  String       @db.Uuid
+  reported    User         @relation("reported", fields: [reportedId], references: [id])
+  callId      String?      @db.Uuid
+  reason      String
+  details     String?
+  status      ReportStatus @default(OPEN)
+  actionTaken String?
+  reviewedBy  String?      @db.Uuid
+  createdAt   DateTime     @default(now())
+  reviewedAt  DateTime?
+
+  @@index([status, createdAt])
+  @@index([reportedId, createdAt])
+}
+
+model Block {
+  blockerId String   @db.Uuid
+  blocker   User     @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String   @db.Uuid
+  blocked   User     @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  family     String    @db.Uuid
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String?   @db.Uuid
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([family])
+}
+
+model Device {
+  id         String         @id @default(uuid()) @db.Uuid
+  userId     String         @db.Uuid
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform   DevicePlatform
+  pushToken  String?
+  voipToken  String?
+  appVersion String?
+  updatedAt  DateTime       @updatedAt
+  createdAt  DateTime       @default(now())
+
+  @@unique([userId, platform])
+}
+
+model NotificationPrefs {
+  userId       String  @id @db.Uuid
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  missedCalls  Boolean @default(true)
+  payouts      Boolean @default(true)
+  offers       Boolean @default(true)
+  verification Boolean @default(true)
+}
+
+model AdminUser {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         AdminRole
+  active       Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  adminId    String   @db.Uuid
+  action     String
+  targetType String
+  targetId   String
+  before     Json?
+  after      Json?
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId])
+  @@index([adminId, createdAt])
+}
