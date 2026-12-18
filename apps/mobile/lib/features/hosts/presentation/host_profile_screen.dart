@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mindaam/core/router/app_router.dart';
 import 'package:mindaam/core/widgets/common.dart';
 import 'package:mindaam/features/auth/application/session_controller.dart';
+import 'package:mindaam/features/calls/application/call_controller.dart';
+import 'package:mindaam/features/calls/data/calls_repository.dart';
 import 'package:mindaam/features/hosts/application/host_list_controller.dart';
 import 'package:mindaam/features/hosts/domain/host.dart';
 import 'package:mindaam/features/hosts/presentation/host_widgets.dart';
-
-enum CallType { video, voice }
 
 /// A host's profile with her prices and the call buttons.
 class HostProfileScreen extends ConsumerWidget {
@@ -56,18 +60,42 @@ class _Profile extends ConsumerWidget {
   const _Profile({required this.host});
   final Host host;
 
-  void _call(BuildContext context, WidgetRef ref, CallType type) {
+  Future<void> _call(
+    BuildContext context,
+    WidgetRef ref,
+    CallType type,
+  ) async {
     final l10n = context.l10n;
     final price = type == CallType.video
         ? host.videoCoinsPerMinute
         : host.audioCoinsPerMinute;
     final coins = ref.read(sessionControllerProvider).value?.coinBalance ?? 0;
-    final message = coins < price
-        ? l10n.hostNeedCoins(price)
-        : l10n.hostCallingNext; // Module 7 replaces this with the call.
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    if (coins < price) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(l10n.hostNeedCoins(price)),
+            action: SnackBarAction(
+              label: l10n.coinsBuy,
+              onPressed: () => unawaited(context.push(Routes.coins)),
+            ),
+          ),
+        );
+      return;
+    }
+    try {
+      await ref
+          .read(callControllerProvider.notifier)
+          .startCall(
+            hostId: host.id,
+            hostName: host.name,
+            type: type,
+            coinBalance: coins,
+          );
+    } on Object catch (e) {
+      if (context.mounted) showError(context, e);
+    }
   }
 
   @override
@@ -112,7 +140,9 @@ class _Profile extends ConsumerWidget {
           label: l10n.hostVideoCall,
           price: l10n.hostCoinsPerMinute(host.videoCoinsPerMinute),
           filled: true,
-          onPressed: canCall ? () => _call(context, ref, CallType.video) : null,
+          onPressed: canCall
+              ? () => unawaited(_call(context, ref, CallType.video))
+              : null,
         ),
         const SizedBox(height: 10),
         _CallButton(
@@ -121,7 +151,9 @@ class _Profile extends ConsumerWidget {
           label: l10n.hostVoiceCall,
           price: l10n.hostCoinsPerMinute(host.audioCoinsPerMinute),
           filled: false,
-          onPressed: canCall ? () => _call(context, ref, CallType.voice) : null,
+          onPressed: canCall
+              ? () => unawaited(_call(context, ref, CallType.audio))
+              : null,
         ),
         if (!canCall) ...[
           const SizedBox(height: 10),

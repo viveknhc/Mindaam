@@ -81,9 +81,9 @@ code{font-size:.9em;overflow-wrap:anywhere}
 <body>
 
 <header class="band"><div class="in">
-  <h1>The backend is mostly written. The app now reaches the host list.</h1>
-  <p class="lede">The API has code for calls, billing, wallet, payouts, safety and admin, but no automated tests yet. The Flutter app covers login, onboarding, and the host list and host profile for men. The admin panel, CI, cloud setup and store work haven't started.</p>
-  <p class="asof">Checked against the code on 18 Dec 2026, after the host list was added, using the plan in <code>docs/build-checklist.html</code>. Done means the code exists. It does not mean it has been tested.</p>
+  <h1>The core call loop works end to end. Video and audio wait on Agora.</h1>
+  <p class="lede">The API has code for calls, billing, wallet, payouts, safety and admin, but no automated tests yet. In the app, a host gets verified and goes online, a man sees her appear, calls her, and pays per minute while she earns. Without an Agora account the call has no sound or picture yet. The admin panel, CI, cloud setup and store work haven't started.</p>
+  <p class="asof">Checked against the code on 18 Dec 2026, after the core call loop was added, using the plan in <code>docs/build-checklist.html</code>. Done means the code exists. It does not mean it has been tested.</p>
   <div class="figs" id="figs"></div>
   <div class="stages" id="stages"></div>
 </div></header>
@@ -99,9 +99,8 @@ code{font-size:.9em;overflow-wrap:anywhere}
 <section class="band alt"><div class="in">
   <h2>What to build next</h2>
   <ol class="next">
-    <li><h3>Host online switch and live updates</h3><p>Module 6. The app needs a switch that calls <code>/presence/online</code>, a heartbeat, and a Socket.IO connection so the list updates by itself.</p></li>
-    <li><h3>Host verification screens for women</h3><p>Module 5. Selfie and ID upload using the existing signed-upload API, and a status screen that shows the reason for a rejection.</p></li>
-    <li><h3>Video and audio calling in the app</h3><p>Module 7. Add Agora, the call screen, and incoming calls (CallKit on iPhone). This needs an Agora account, Xcode and real phones. Chrome can't do it.</p></li>
+    <li><h3>Real audio and video with Agora</h3><p>Module 7. Create an Agora project, put its App ID and certificate in <code>services/api/.env</code>, and swap the app's media layer for <code>agora_rtc_engine</code>. Test on two real phones.</p></li>
+    <li><h3>Incoming calls when the app is closed</h3><p>Module 7. CallKit and PushKit on iPhone, a full-screen notification on Android. The server already sends these pushes. This needs Xcode, Firebase and an Apple developer account.</p></li>
     <li><h3>API tests and a CI pipeline</h3><p>Modules 2, 14 and 15. The API has no tests, and billing has a 95% coverage target. Add a GitHub Actions workflow so every pull request runs the tests.</p></li>
     <li><h3>Coin store, wallet and earnings screens</h3><p>Modules 8 and 10. Their APIs exist. The app screens, and the in-app purchase products in App Store Connect and Play Console, don't yet.</p></li>
     <li><h3>Admin panel</h3><p>Module 13. Every admin API endpoint exists, but <code>apps/admin</code> is an empty folder.</p></li>
@@ -168,7 +167,7 @@ const M = [
   ["Theme and shared widgets from the UI kit","d"],
   ["Localization setup (English first, room for Malayalam, Tamil, Hindi)","d","English only so far"],
   ["very_good_analysis lints, zero warnings policy","d","flutter analyze: no issues"],
-  ["flutter_test + mocktail set up, coverage via lcov","d","45 tests, all passing"],
+  ["flutter_test + mocktail set up, coverage via lcov","d","55 tests, all passing"],
   ["Golden test setup for key widgets","t"]]},
  {id:"m04",n:"Login & onboarding",w:"Week 5",s:"feat",i:[
   ["Phone OTP login (Firebase Auth or MSG91) with resend timer","d","MSG91 in production, code printed to the API log in dev; 30-second resend"],
@@ -183,36 +182,36 @@ const M = [
   ["Widget tests: login, OTP and profile screens","p","Login screen only"],
   ["API integration tests: sign-up, login, refresh, delete","t"]]},
  {id:"m05",n:"Host verification",w:"Week 5",s:"feat",i:[
-  ["Live selfie capture in app","p","API accepts it; app screen not built"],
-  ["ID document upload to S3 with signed URLs, encrypted at rest","p","Signed upload API done (S3 or local disk); app screen not built"],
-  ["Verification status screen: pending, approved, rejected with reason","p","Home screen shows a status card; full screen not built"],
+  ["Live selfie capture in app","d","Camera on phones, file picker in a browser"],
+  ["ID document upload to S3 with signed URLs, encrypted at rest","d","App uploads through signed URLs; local disk in dev"],
+  ["Verification status screen: pending, approved, rejected with reason","d"],
   ["Unapproved hosts never appear in the list (enforced in API)","d"],
   ["Delete ID files after decision (data-retention rule)","d"],
   ["Tests: unapproved host cannot go online or receive calls","t"]]},
  {id:"m06",n:"Presence & host list",w:"Week 6",s:"feat",i:[
-  ["Socket.IO gateway with JWT auth","d","API side; the app doesn't connect yet"],
-  ["Host Online / Offline switch; presence stored in Redis with heartbeat expiry","p","API done; app switch not built"],
+  ["Socket.IO gateway with JWT auth","d","The app connects and reconnects with a fresh token"],
+  ["Host Online / Offline switch; presence stored in Redis with heartbeat expiry","d","Switch on the host home; heartbeat every 20 s"],
   ["Busy status while in a call","d"],
-  ["Online list for men: paginated, filter by language, live updates","p","API and app screen done, with paging and the language filter; live updates wait for the socket connection (pull down to refresh for now)"],
+  ["Online list for men: paginated, filter by language, live updates","d","Hosts appear, go busy and disappear without a refresh"],
   ["Host profile page with call buttons and price per minute","d","Buttons are off while she is busy or offline; warns when coins are below one minute; the call itself comes in module 7"],
   ["Record online sessions (for online-time bonus)","d"],
   ["Unit tests: presence expiry, busy state, list filters","t"],
-  ["Widget tests: list states (loading, empty, error, live update)","p","Loading, empty, error, retry, filter and profile covered; live update waits for the socket"]]},
+  ["Widget tests: list states (loading, empty, error, live update)","d"]]},
  {id:"m07",n:"Video & audio calling",w:"Weeks 6–9",s:"feat",gate:"Two real phones complete a 10-minute video call with the app closed on the receiver's side at the start.",gm:false,i:[
-  ["Integrate agora_rtc_engine; camera and mic permissions with clear prompts","t"],
+  ["Integrate agora_rtc_engine; camera and mic permissions with clear prompts","t","Needs an Agora account; the app has a swappable media layer and runs calls without audio or video until then"],
   ["API issues short-lived channel tokens per call","d"],
   ["Call state machine on server: ringing → accepted → live → ended (with end reason)","d"],
-  ["Call screen: mute, camera flip, speaker, end, live coin counter, timer","t"],
+  ["Call screen: mute, camera flip, speaker, end, live coin counter, timer","d","Plus ringing, incoming, low-coins warning and an end summary with rating"],
   ["iOS: PushKit VoIP push + CallKit incoming call UI","p","API sends the VoIP push; app side not built"],
   ["Android: full-screen incoming call notification","p","API sends the FCM data push; app side not built"],
-  ["30-second ring timeout, decline, missed call record","p","API handles it; app side not built"],
+  ["30-second ring timeout, decline, missed call record","d"],
   ["Network drop handling and reconnection window","t"],
   ["Background audio mode; call continues when app is backgrounded","t"],
-  ["Unit tests: call state machine, every transition and illegal transition","t"],
+  ["Unit tests: call state machine, every transition and illegal transition","p","App call controller: 9 tests. Server state machine: none"],
   ["Manual test matrix on real devices: iPhone SE, 13, 15; 3 Android brands; 4G and Wi-Fi","t"]]},
  {id:"m08",n:"Wallet & coin purchase",w:"Weeks 10–11",s:"feat",i:[
   ["Create consumable products in App Store Connect and Play Console","u"],
-  ["Coin store screen using in_app_purchase","t"],
+  ["Coin store screen using in_app_purchase","p","Coin store works with test purchases; the in_app_purchase package isn't added yet"],
   ["Server-side receipt verification (App Store Server API, Play Developer API)","d","Plus a fake verifier for dev"],
   ["Unique transaction id; one credit per purchase even on retry","d"],
   ["App Store Server Notifications and Play RTDN for refunds","d"],
@@ -232,7 +231,7 @@ const M = [
   ["Integration tests: full call billed correctly against real Postgres","t"],
   ["Failure tests: caller kills app, host loses network, server restart mid-call","t"]]},
  {id:"m10",n:"Host earnings & payouts",w:"Week 12",s:"feat",i:[
-  ["Earnings screen: today, this week, per call, online time","p","API done; the app shows the total only"],
+  ["Earnings screen: today, this week, per call, online time","p","API done; the app shows a live total and per-call earnings at the end of each call"],
   ["Online-time bonus rule (only counts with good answer rate)","d"],
   ["PAN and bank / UPI details with verification","p","API done; app screen not built"],
   ["Withdrawal request with minimum amount","p","API done; app screen not built"],
@@ -330,7 +329,7 @@ document.getElementById("figs").innerHTML = [
  [tot.d+" of "+all.length,"steps done"],
  [tot.p,"partial, mostly app screens still missing"],
  [tot.t,"steps not started"],
- ["0","API test files (app has 45 passing tests)"]
+ ["0","API test files (app has 55 passing tests)"]
 ].map(([b,s,k])=>`<div class="fig ${k||""}"><b>${b}</b><span>${s}</span></div>`).join("");
 
 document.getElementById("stages").innerHTML = STAGES.map(s=>{

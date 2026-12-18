@@ -259,20 +259,203 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get hostCallingNext => 'Calling arrives in the next build.';
+  String get hostLoadFailed => 'We couldn\'t load this profile.';
 
   @override
-  String get hostLoadFailed => 'We couldn\'t load this profile.';
+  String get callCalling => 'Calling…';
+
+  @override
+  String get callIncomingVideo => 'Incoming video call';
+
+  @override
+  String get callIncomingVoice => 'Incoming voice call';
+
+  @override
+  String get callConnecting => 'Connecting…';
+
+  @override
+  String get callAccept => 'Accept';
+
+  @override
+  String get callDecline => 'Decline';
+
+  @override
+  String get callCancel => 'Cancel';
+
+  @override
+  String get callEnd => 'End call';
+
+  @override
+  String get callMute => 'Mute';
+
+  @override
+  String get callUnmute => 'Unmute';
+
+  @override
+  String get callSpeaker => 'Speaker';
+
+  @override
+  String get callFlipCamera => 'Flip camera';
+
+  @override
+  String get callNoMedia =>
+      'Video and audio need an Agora account. Ringing, the timer and billing are real.';
+
+  @override
+  String callCoinsLeft(int coins) {
+    return '$coins coins left';
+  }
+
+  @override
+  String callLowBalance(int seconds) {
+    return 'Your coins run out in $seconds seconds.';
+  }
+
+  @override
+  String get callEnded => 'Call ended';
+
+  @override
+  String get callDeclined => 'She can\'t take your call right now.';
+
+  @override
+  String get callCancelled => 'The caller hung up.';
+
+  @override
+  String get callNoAnswer => 'No answer';
+
+  @override
+  String get callMissed => 'Missed call';
+
+  @override
+  String get callNoCoinsCaller =>
+      'The call ended because you ran out of coins.';
+
+  @override
+  String get callNoCoinsHost =>
+      'The call ended because the caller ran out of coins.';
+
+  @override
+  String get callConnectionLost =>
+      'The call dropped because the connection was lost.';
+
+  @override
+  String get callFailed => 'The call couldn\'t connect.';
+
+  @override
+  String get callDuration => 'Billed time';
+
+  @override
+  String callMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get callCoinsSpent => 'Coins spent';
+
+  @override
+  String get callEarned => 'You earned';
+
+  @override
+  String get callRateTitle => 'How was your call?';
+
+  @override
+  String get callRated => 'Thanks for rating.';
+
+  @override
+  String get callDone => 'Done';
+
+  @override
+  String get verifyTitle => 'Get verified';
+
+  @override
+  String get verifyIntro =>
+      'Our team checks every host before she can take calls. Add a selfie and a photo of a government ID such as Aadhaar, PAN, passport or driving licence. Your ID is deleted once we\'ve reviewed it.';
+
+  @override
+  String get verifySelfie => 'Selfie';
+
+  @override
+  String get verifySelfieHint => 'Your face clearly visible, no filters';
+
+  @override
+  String get verifyId => 'Photo ID';
+
+  @override
+  String get verifyIdHint => 'All four corners and your name readable';
+
+  @override
+  String get verifyAdd => 'Add';
+
+  @override
+  String get verifyRetake => 'Retake';
+
+  @override
+  String get verifySubmit => 'Submit for review';
+
+  @override
+  String get verifyBadType => 'Use a JPG or PNG photo.';
+
+  @override
+  String get verifyPendingTitle => 'We\'re checking your details';
+
+  @override
+  String get verifyPendingBody =>
+      'This usually takes less than a day. You can go online as soon as you\'re approved.';
+
+  @override
+  String get verifyApprovedTitle => 'You\'re verified';
+
+  @override
+  String get verifyApprovedBody =>
+      'Go online from the home screen to start taking calls.';
+
+  @override
+  String get verifyRejectedTitle => 'Please try again';
+
+  @override
+  String verifyRejectedReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get homeGetVerified => 'Get verified';
+
+  @override
+  String get homeOnline => 'You\'re online';
+
+  @override
+  String get homeOnlineHint => 'Men can see you and call you.';
+
+  @override
+  String get homeOffline => 'You\'re offline';
+
+  @override
+  String get homeOfflineHint => 'Turn on to start taking calls.';
+
+  @override
+  String get coinsTitle => 'Buy coins';
+
+  @override
+  String get coinsBuy => 'Buy coins';
+
+  @override
+  String coinsAdded(int count) {
+    return '$count coins added.';
+  }
+
+  @override
+  String get coinsTestMode =>
+      'Test mode: no money is taken, coins are added straight away.';
+
+  @override
+  String get coinsStoreSoon =>
+      'Coin purchases open once the app is in the App Store and Play Store.';
 
   @override
   String get homeEarnings => 'Earnings';
 
   @override
   String get homeVerification => 'Verification';
-
-  @override
-  String get homeHostNext =>
-      'Selfie and ID verification are coming in the next build.';
 
   @override
   String get verificationNotSubmitted => 'Not submitted yet';

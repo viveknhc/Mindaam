@@ -2,11 +2,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mindaam/core/network/api_exception.dart';
+import 'package:mindaam/core/realtime/realtime.dart';
 import 'package:mindaam/features/hosts/application/host_list_controller.dart';
 import 'package:mindaam/features/hosts/data/hosts_repository.dart';
 import 'package:mindaam/features/hosts/domain/host.dart';
 
 import '../../helpers/fake_adapter.dart';
+import '../../helpers/fake_realtime.dart';
 
 Map<String, Object?> hostJson(String id, {bool busy = false}) => {
   'id': id,
@@ -26,15 +28,18 @@ Map<String, Object?> hostJson(String id, {bool busy = false}) => {
 void main() {
   late FakeAdapter adapter;
   late ProviderContainer container;
+  late FakeRealtime realtime;
 
   setUp(() {
     adapter = FakeAdapter((_) => (status: 200, body: null));
+    realtime = FakeRealtime();
     final dio = Dio(BaseOptions(baseUrl: 'http://api'))
       ..httpClientAdapter = adapter;
     // Listening keeps the auto-dispose provider alive for the whole test.
     container = ProviderContainer(
       overrides: [
         hostsRepositoryProvider.overrideWithValue(HostsRepository(dio)),
+        realtimeProvider.overrideWithValue(realtime),
       ],
     )..listen(hostListControllerProvider, (_, _) {});
   });
@@ -155,5 +160,33 @@ void main() {
       container.read(hostListControllerProvider).value!.hosts,
       hasLength(1),
     );
+  });
+
+  test('host:status updates, removes and adds hosts live', () async {
+    var round = 0;
+    adapter.handler = (_) => (
+      status: 200,
+      body: {
+        'items': [
+          hostJson('a'),
+          if (round > 0) hostJson('n'),
+          hostJson('b'),
+        ],
+        'nextCursor': null,
+      },
+    );
+    await loaded();
+    HostListState s() => container.read(hostListControllerProvider).value!;
+
+    realtime.push('host:status', {'hostId': 'a', 'online': true, 'busy': true});
+    expect(s().hosts.first.busy, isTrue);
+
+    realtime.push('host:status', {'hostId': 'b', 'online': false});
+    expect(s().hosts.map((h) => h.id), ['a']);
+
+    round = 1;
+    realtime.push('host:status', {'hostId': 'n', 'online': true});
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    expect(s().hosts.map((h) => h.id), ['a', 'n', 'b']);
   });
 }

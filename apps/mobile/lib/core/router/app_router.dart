@@ -6,6 +6,7 @@ import 'package:mindaam/features/auth/data/auth_repository.dart';
 import 'package:mindaam/features/auth/presentation/login_screen.dart';
 import 'package:mindaam/features/auth/presentation/otp_screen.dart';
 import 'package:mindaam/features/auth/presentation/splash_screen.dart';
+import 'package:mindaam/features/calls/presentation/call_screen.dart';
 import 'package:mindaam/features/home/presentation/home_screen.dart';
 import 'package:mindaam/features/hosts/presentation/host_profile_screen.dart';
 import 'package:mindaam/features/onboarding/presentation/consent_screen.dart';
@@ -13,6 +14,8 @@ import 'package:mindaam/features/onboarding/presentation/gender_screen.dart';
 import 'package:mindaam/features/onboarding/presentation/profile_setup_screen.dart';
 import 'package:mindaam/features/profile/domain/me.dart';
 import 'package:mindaam/features/settings/presentation/settings_screen.dart';
+import 'package:mindaam/features/verification/presentation/verification_screen.dart';
+import 'package:mindaam/features/wallet/presentation/coin_store_screen.dart';
 
 abstract final class Routes {
   static const splash = '/';
@@ -24,6 +27,9 @@ abstract final class Routes {
   static const home = '/home';
   static const settings = '/settings';
   static const host = '/hosts/:id';
+  static const call = '/call';
+  static const coins = '/coins';
+  static const verification = '/verification';
 
   static String hostFor(String id) => '/hosts/${Uri.encodeComponent(id)}';
 
@@ -101,6 +107,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const ProfileSetupScreen(),
       ),
       GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen()),
+      GoRoute(path: Routes.call, builder: (_, _) => const CallScreen()),
+      GoRoute(
+        path: Routes.verification,
+        builder: (_, _) => const VerificationScreen(),
+      ),
+      GoRoute(
+        path: Routes.coins,
+        builder: (_, _) => const CoinStoreScreen(),
+      ),
       GoRoute(
         path: Routes.host,
         builder: (_, state) =>

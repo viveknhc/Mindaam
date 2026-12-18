@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mindaam/core/network/api_exception.dart';
+import 'package:mindaam/core/realtime/realtime.dart';
 import 'package:mindaam/features/auth/application/session_controller.dart';
 import 'package:mindaam/features/hosts/data/hosts_repository.dart';
 import 'package:mindaam/features/hosts/domain/host.dart';
@@ -13,6 +14,8 @@ import 'package:mindaam/features/hosts/presentation/host_profile_screen.dart';
 import 'package:mindaam/features/profile/domain/me.dart';
 import 'package:mindaam/l10n/gen/app_localizations.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../../helpers/fake_realtime.dart';
 
 class _Repo extends Mock implements HostsRepository {}
 
@@ -75,6 +78,7 @@ void main() {
       ProviderScope(
         overrides: [
           hostsRepositoryProvider.overrideWithValue(repo),
+          realtimeProvider.overrideWithValue(FakeRealtime()),
           sessionControllerProvider.overrideWith(() => _Session(me)),
         ],
         child: MaterialApp.router(

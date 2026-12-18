@@ -73,5 +73,11 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Used in development to connect to the Mindaam server on your network.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Mindaam uses the camera for video calls and for your verification selfie and ID photo.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Mindaam uses the microphone for voice and video calls.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Mindaam lets you choose a photo for verification.</string>
 </dict>
 </plist>

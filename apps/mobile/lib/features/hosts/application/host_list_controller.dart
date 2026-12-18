@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily;
+import 'package:mindaam/core/realtime/realtime.dart';
 import 'package:mindaam/features/hosts/data/hosts_repository.dart';
 import 'package:mindaam/features/hosts/domain/host.dart';
 
@@ -33,6 +36,13 @@ class HostListState {
     );
   }
 
+  HostListState _withHosts(List<Host> value) => HostListState(
+    hosts: value,
+    nextCursor: nextCursor,
+    language: language,
+    loadingMore: loadingMore,
+  );
+
   HostListState _withLoadingMore(bool value) => HostListState(
     hosts: hosts,
     nextCursor: nextCursor,
@@ -45,9 +55,44 @@ class HostListState {
 class HostListController extends AsyncNotifier<HostListState> {
   HostsRepository get _repo => ref.read(hostsRepositoryProvider);
   String? _language;
+  Timer? _refreshSoon;
 
   @override
-  Future<HostListState> build() => _firstPage(_language);
+  Future<HostListState> build() {
+    final sub = ref.watch(realtimeProvider)?.events.listen(_onEvent);
+    ref.onDispose(() {
+      unawaited(sub?.cancel());
+      _refreshSoon?.cancel();
+    });
+    return _firstPage(_language);
+  }
+
+  /// `host:status`: update her row, drop her when she goes offline, or fetch
+  /// the list again when someone new comes online.
+  void _onEvent(RealtimeEvent e) {
+    if (e.type != 'host:status') return;
+    final current = state.value;
+    if (current == null) return;
+    final id = e.data['hostId'];
+    final online = e.data['online'] == true;
+    final busy = e.data['busy'] == true;
+    final i = current.hosts.indexWhere((h) => h.id == id);
+    if (i >= 0) {
+      final hosts = [...current.hosts];
+      if (online) {
+        hosts[i] = hosts[i].copyWith(online: true, busy: busy);
+      } else {
+        hosts.removeAt(i);
+      }
+      state = AsyncData(current._withHosts(hosts));
+    } else if (online) {
+      // A burst of hosts coming online triggers one fetch.
+      _refreshSoon?.cancel();
+      _refreshSoon = Timer(const Duration(seconds: 1), () {
+        unawaited(refresh().catchError((Object _) {}));
+      });
+    }
+  }
 
   Future<HostListState> _firstPage(String? language) async {
     final page = await _repo.online(language: language);

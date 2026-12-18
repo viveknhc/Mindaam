@@ -544,17 +544,353 @@ abstract class AppLocalizations {
   /// **'You need at least {coins} coins for one minute of this call.'**
   String hostNeedCoins(int coins);
 
-  /// No description provided for @hostCallingNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Calling arrives in the next build.'**
-  String get hostCallingNext;
-
   /// No description provided for @hostLoadFailed.
   ///
   /// In en, this message translates to:
   /// **'We couldn\'t load this profile.'**
   String get hostLoadFailed;
+
+  /// No description provided for @callCalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling…'**
+  String get callCalling;
+
+  /// No description provided for @callIncomingVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming video call'**
+  String get callIncomingVideo;
+
+  /// No description provided for @callIncomingVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming voice call'**
+  String get callIncomingVoice;
+
+  /// No description provided for @callConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get callConnecting;
+
+  /// No description provided for @callAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get callAccept;
+
+  /// No description provided for @callDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get callDecline;
+
+  /// No description provided for @callCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get callCancel;
+
+  /// No description provided for @callEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End call'**
+  String get callEnd;
+
+  /// No description provided for @callMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get callMute;
+
+  /// No description provided for @callUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get callUnmute;
+
+  /// No description provided for @callSpeaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get callSpeaker;
+
+  /// No description provided for @callFlipCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip camera'**
+  String get callFlipCamera;
+
+  /// No description provided for @callNoMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Video and audio need an Agora account. Ringing, the timer and billing are real.'**
+  String get callNoMedia;
+
+  /// No description provided for @callCoinsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{coins} coins left'**
+  String callCoinsLeft(int coins);
+
+  /// No description provided for @callLowBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Your coins run out in {seconds} seconds.'**
+  String callLowBalance(int seconds);
+
+  /// No description provided for @callEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Call ended'**
+  String get callEnded;
+
+  /// No description provided for @callDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'She can\'t take your call right now.'**
+  String get callDeclined;
+
+  /// No description provided for @callCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The caller hung up.'**
+  String get callCancelled;
+
+  /// No description provided for @callNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer'**
+  String get callNoAnswer;
+
+  /// No description provided for @callMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed call'**
+  String get callMissed;
+
+  /// No description provided for @callNoCoinsCaller.
+  ///
+  /// In en, this message translates to:
+  /// **'The call ended because you ran out of coins.'**
+  String get callNoCoinsCaller;
+
+  /// No description provided for @callNoCoinsHost.
+  ///
+  /// In en, this message translates to:
+  /// **'The call ended because the caller ran out of coins.'**
+  String get callNoCoinsHost;
+
+  /// No description provided for @callConnectionLost.
+  ///
+  /// In en, this message translates to:
+  /// **'The call dropped because the connection was lost.'**
+  String get callConnectionLost;
+
+  /// No description provided for @callFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The call couldn\'t connect.'**
+  String get callFailed;
+
+  /// No description provided for @callDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed time'**
+  String get callDuration;
+
+  /// No description provided for @callMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String callMinutes(int count);
+
+  /// No description provided for @callCoinsSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Coins spent'**
+  String get callCoinsSpent;
+
+  /// No description provided for @callEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'You earned'**
+  String get callEarned;
+
+  /// No description provided for @callRateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How was your call?'**
+  String get callRateTitle;
+
+  /// No description provided for @callRated.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for rating.'**
+  String get callRated;
+
+  /// No description provided for @callDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get callDone;
+
+  /// No description provided for @verifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get verified'**
+  String get verifyTitle;
+
+  /// No description provided for @verifyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Our team checks every host before she can take calls. Add a selfie and a photo of a government ID such as Aadhaar, PAN, passport or driving licence. Your ID is deleted once we\'ve reviewed it.'**
+  String get verifyIntro;
+
+  /// No description provided for @verifySelfie.
+  ///
+  /// In en, this message translates to:
+  /// **'Selfie'**
+  String get verifySelfie;
+
+  /// No description provided for @verifySelfieHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your face clearly visible, no filters'**
+  String get verifySelfieHint;
+
+  /// No description provided for @verifyId.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo ID'**
+  String get verifyId;
+
+  /// No description provided for @verifyIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'All four corners and your name readable'**
+  String get verifyIdHint;
+
+  /// No description provided for @verifyAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get verifyAdd;
+
+  /// No description provided for @verifyRetake.
+  ///
+  /// In en, this message translates to:
+  /// **'Retake'**
+  String get verifyRetake;
+
+  /// No description provided for @verifySubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit for review'**
+  String get verifySubmit;
+
+  /// No description provided for @verifyBadType.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a JPG or PNG photo.'**
+  String get verifyBadType;
+
+  /// No description provided for @verifyPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'re checking your details'**
+  String get verifyPendingTitle;
+
+  /// No description provided for @verifyPendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This usually takes less than a day. You can go online as soon as you\'re approved.'**
+  String get verifyPendingBody;
+
+  /// No description provided for @verifyApprovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re verified'**
+  String get verifyApprovedTitle;
+
+  /// No description provided for @verifyApprovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Go online from the home screen to start taking calls.'**
+  String get verifyApprovedBody;
+
+  /// No description provided for @verifyRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please try again'**
+  String get verifyRejectedTitle;
+
+  /// No description provided for @verifyRejectedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String verifyRejectedReason(String reason);
+
+  /// No description provided for @homeGetVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Get verified'**
+  String get homeGetVerified;
+
+  /// No description provided for @homeOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re online'**
+  String get homeOnline;
+
+  /// No description provided for @homeOnlineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Men can see you and call you.'**
+  String get homeOnlineHint;
+
+  /// No description provided for @homeOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get homeOffline;
+
+  /// No description provided for @homeOfflineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on to start taking calls.'**
+  String get homeOfflineHint;
+
+  /// No description provided for @coinsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy coins'**
+  String get coinsTitle;
+
+  /// No description provided for @coinsBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy coins'**
+  String get coinsBuy;
+
+  /// No description provided for @coinsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} coins added.'**
+  String coinsAdded(int count);
+
+  /// No description provided for @coinsTestMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Test mode: no money is taken, coins are added straight away.'**
+  String get coinsTestMode;
+
+  /// No description provided for @coinsStoreSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coin purchases open once the app is in the App Store and Play Store.'**
+  String get coinsStoreSoon;
 
   /// No description provided for @homeEarnings.
   ///
@@ -567,12 +903,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Verification'**
   String get homeVerification;
-
-  /// No description provided for @homeHostNext.
-  ///
-  /// In en, this message translates to:
-  /// **'Selfie and ID verification are coming in the next build.'**
-  String get homeHostNext;
 
   /// No description provided for @verificationNotSubmitted.
   ///

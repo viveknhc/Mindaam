@@ -16,6 +16,13 @@ String errorMessage(BuildContext context, Object error) {
   return l10n.errorGeneric;
 }
 
+/// ₹ with two decimals, from paise.
+String rupees(int paise) => '₹${(paise / 100).toStringAsFixed(2)}';
+
+/// ₹ without decimals when there are no paise, e.g. ₹99.
+String rupeesWhole(int paise) =>
+    paise % 100 == 0 ? '₹${paise ~/ 100}' : rupees(paise);
+
 void showError(BuildContext context, Object error) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()

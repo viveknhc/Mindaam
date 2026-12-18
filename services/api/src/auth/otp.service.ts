@@ -1,6 +1,8 @@
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { AppError } from '../common/errors';
+import { ENV } from '../config/config.module';
+import type { Env } from '../config/env';
 import { RedisService } from '../redis/redis.service';
 import { OTP_SENDER, type OtpChannel, type OtpSender } from './otp.provider';
 
@@ -20,6 +22,7 @@ export class OtpService {
   constructor(
     private readonly redis: RedisService,
     @Inject(OTP_SENDER) private readonly sender: OtpSender,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   async request(
@@ -39,7 +42,9 @@ export class OtpService {
         'Too many codes requested. Please wait a few minutes and try again.',
       );
     }
-    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    const code =
+      this.env.DEV_FIXED_OTP ??
+      String(randomInt(0, 1_000_000)).padStart(6, '0');
     const key = `otp:code:${destination}`;
     await this.redis.client
       .multi()

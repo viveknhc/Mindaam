@@ -40,6 +40,11 @@ export const envSchema = z.object({
   OTP_PROVIDER: z.enum(['console', 'msg91']).default('console'),
   MSG91_AUTH_KEY: z.string().optional(),
   MSG91_TEMPLATE_ID: z.string().optional(),
+  /** Development only: every OTP issued is this code. Refused outside NODE_ENV=development. */
+  DEV_FIXED_OTP: z
+    .string()
+    .regex(/^\d{6}$/, 'must be 6 digits')
+    .optional(),
 
   // Calling (Agora)
   AGORA_APP_ID: z.string().default('dev-agora-app-id'),
@@ -112,6 +117,11 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   if (env.OTP_PROVIDER === 'msg91' && !env.MSG91_AUTH_KEY) {
     throw new Error(
       'Invalid environment configuration:\n  - MSG91_AUTH_KEY: required when OTP_PROVIDER=msg91',
+    );
+  }
+  if (env.DEV_FIXED_OTP && env.NODE_ENV !== 'development') {
+    throw new Error(
+      'Invalid environment configuration:\n  - DEV_FIXED_OTP: only allowed when NODE_ENV=development',
     );
   }
   if (
