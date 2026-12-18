@@ -1,0 +1,554 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'gen/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'Mindaam'**
+  String get appName;
+
+  /// No description provided for @commonContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get commonContinue;
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// No description provided for @commonRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get commonRetry;
+
+  /// No description provided for @commonSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commonSave;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server. Check your internet connection and try again.'**
+  String get errorNetwork;
+
+  /// No description provided for @errorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get errorGeneric;
+
+  /// No description provided for @splashCannotConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your account.'**
+  String get splashCannotConnect;
+
+  /// No description provided for @loginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Mindaam'**
+  String get loginTitle;
+
+  /// No description provided for @loginSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in or create an account with a one-time code.'**
+  String get loginSubtitle;
+
+  /// No description provided for @loginMethodPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get loginMethodPhone;
+
+  /// No description provided for @loginMethodEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get loginMethodEmail;
+
+  /// No description provided for @loginPhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get loginPhoneLabel;
+
+  /// No description provided for @loginPhoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid 10-digit Indian mobile number'**
+  String get loginPhoneInvalid;
+
+  /// No description provided for @loginEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get loginEmailLabel;
+
+  /// No description provided for @loginEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address'**
+  String get loginEmailInvalid;
+
+  /// No description provided for @loginSendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get loginSendCode;
+
+  /// No description provided for @otpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code'**
+  String get otpTitle;
+
+  /// No description provided for @otpSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a 6-digit code to {destination}.'**
+  String otpSentTo(String destination);
+
+  /// No description provided for @otpLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get otpLabel;
+
+  /// No description provided for @otpInvalidLength.
+  ///
+  /// In en, this message translates to:
+  /// **'The code has 6 digits'**
+  String get otpInvalidLength;
+
+  /// No description provided for @otpVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get otpVerify;
+
+  /// No description provided for @otpResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get otpResend;
+
+  /// No description provided for @otpResendIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code in {seconds}s'**
+  String otpResendIn(int seconds);
+
+  /// No description provided for @otpResent.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent you a new code.'**
+  String get otpResent;
+
+  /// No description provided for @otpChangeDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Change number or email'**
+  String get otpChangeDestination;
+
+  /// No description provided for @genderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How will you use Mindaam?'**
+  String get genderTitle;
+
+  /// No description provided for @genderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You can only choose this once.'**
+  String get genderSubtitle;
+
+  /// No description provided for @genderMale.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m a man'**
+  String get genderMale;
+
+  /// No description provided for @genderMaleDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Call hosts by video or voice using coins.'**
+  String get genderMaleDetail;
+
+  /// No description provided for @genderFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m a woman'**
+  String get genderFemale;
+
+  /// No description provided for @genderFemaleDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Become a verified host and earn from calls.'**
+  String get genderFemaleDetail;
+
+  /// No description provided for @genderConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your choice'**
+  String get genderConfirmTitle;
+
+  /// No description provided for @genderConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be changed later.'**
+  String get genderConfirmBody;
+
+  /// No description provided for @genderConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get genderConfirm;
+
+  /// No description provided for @consentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you start'**
+  String get consentTitle;
+
+  /// No description provided for @consentAge.
+  ///
+  /// In en, this message translates to:
+  /// **'I confirm I am 18 years or older.'**
+  String get consentAge;
+
+  /// No description provided for @consentTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the Terms of Service and Privacy Policy.'**
+  String get consentTerms;
+
+  /// No description provided for @consentTermsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Read them at {url}'**
+  String consentTermsLink(String url);
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your profile'**
+  String get profileTitle;
+
+  /// No description provided for @profileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get profileName;
+
+  /// No description provided for @profileNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name between 2 and 40 characters'**
+  String get profileNameInvalid;
+
+  /// No description provided for @profileDob.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get profileDob;
+
+  /// No description provided for @profileDobPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your date of birth'**
+  String get profileDobPick;
+
+  /// No description provided for @profileDobRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your date of birth'**
+  String get profileDobRequired;
+
+  /// No description provided for @profileLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages you speak'**
+  String get profileLanguages;
+
+  /// No description provided for @profileLanguagesRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one language'**
+  String get profileLanguagesRequired;
+
+  /// No description provided for @langEn.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get langEn;
+
+  /// No description provided for @langMl.
+  ///
+  /// In en, this message translates to:
+  /// **'Malayalam'**
+  String get langMl;
+
+  /// No description provided for @langTa.
+  ///
+  /// In en, this message translates to:
+  /// **'Tamil'**
+  String get langTa;
+
+  /// No description provided for @langTe.
+  ///
+  /// In en, this message translates to:
+  /// **'Telugu'**
+  String get langTe;
+
+  /// No description provided for @langKn.
+  ///
+  /// In en, this message translates to:
+  /// **'Kannada'**
+  String get langKn;
+
+  /// No description provided for @langHi.
+  ///
+  /// In en, this message translates to:
+  /// **'Hindi'**
+  String get langHi;
+
+  /// No description provided for @homeGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, {name}'**
+  String homeGreeting(String name);
+
+  /// No description provided for @homeCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'Coin balance'**
+  String get homeCoins;
+
+  /// No description provided for @homeCoinsValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} coins'**
+  String homeCoinsValue(int count);
+
+  /// No description provided for @homeCallerNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Host list and calling are coming in the next build.'**
+  String get homeCallerNext;
+
+  /// No description provided for @homeEarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get homeEarnings;
+
+  /// No description provided for @homeVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification'**
+  String get homeVerification;
+
+  /// No description provided for @homeHostNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Selfie and ID verification are coming in the next build.'**
+  String get homeHostNext;
+
+  /// No description provided for @verificationNotSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not submitted yet'**
+  String get verificationNotSubmitted;
+
+  /// No description provided for @verificationPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get verificationPending;
+
+  /// No description provided for @verificationApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get verificationApproved;
+
+  /// No description provided for @verificationRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get verificationRejected;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsSignedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {who}'**
+  String settingsSignedInAs(String who);
+
+  /// No description provided for @settingsLogout.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get settingsLogout;
+
+  /// No description provided for @settingsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDelete;
+
+  /// No description provided for @settingsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get settingsDeleteTitle;
+
+  /// No description provided for @settingsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile, coins and history will be permanently deleted. This can\'t be undone.'**
+  String get settingsDeleteBody;
+
+  /// No description provided for @settingsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get settingsDeleteConfirm;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}
