@@ -430,11 +430,131 @@ abstract class AppLocalizations {
   /// **'{count} coins'**
   String homeCoinsValue(int count);
 
-  /// No description provided for @homeCallerNext.
+  /// No description provided for @hostsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Host list and calling are coming in the next build.'**
-  String get homeCallerNext;
+  /// **'Online now'**
+  String get hostsTitle;
+
+  /// No description provided for @hostsAllLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'All languages'**
+  String get hostsAllLanguages;
+
+  /// No description provided for @hostsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No hosts are online right now.'**
+  String get hostsEmpty;
+
+  /// No description provided for @hostsEmptyLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'No hosts who speak {language} are online right now.'**
+  String hostsEmptyLanguage(String language);
+
+  /// No description provided for @hostsEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull down to check again.'**
+  String get hostsEmptyHint;
+
+  /// No description provided for @hostsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load the host list.'**
+  String get hostsLoadFailed;
+
+  /// No description provided for @hostOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get hostOnline;
+
+  /// No description provided for @hostBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'In a call'**
+  String get hostBusy;
+
+  /// No description provided for @hostOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get hostOffline;
+
+  /// No description provided for @hostNameAge.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {age}'**
+  String hostNameAge(String name, int age);
+
+  /// No description provided for @hostRating.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} ({count})'**
+  String hostRating(String rating, int count);
+
+  /// No description provided for @hostNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get hostNew;
+
+  /// No description provided for @hostCoinsPerMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'{coins} coins/min'**
+  String hostCoinsPerMinute(int coins);
+
+  /// No description provided for @hostVideoCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Video call'**
+  String get hostVideoCall;
+
+  /// No description provided for @hostVoiceCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice call'**
+  String get hostVoiceCall;
+
+  /// No description provided for @hostAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get hostAbout;
+
+  /// No description provided for @hostLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaks'**
+  String get hostLanguages;
+
+  /// No description provided for @hostCannotCall.
+  ///
+  /// In en, this message translates to:
+  /// **'You can call her when she\'s online and not in a call.'**
+  String get hostCannotCall;
+
+  /// No description provided for @hostNeedCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'You need at least {coins} coins for one minute of this call.'**
+  String hostNeedCoins(int coins);
+
+  /// No description provided for @hostCallingNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling arrives in the next build.'**
+  String get hostCallingNext;
+
+  /// No description provided for @hostLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this profile.'**
+  String get hostLoadFailed;
 
   /// No description provided for @homeEarnings.
   ///

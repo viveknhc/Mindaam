@@ -4,11 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:mindaam/core/router/app_router.dart';
 import 'package:mindaam/core/widgets/common.dart';
 import 'package:mindaam/features/auth/application/session_controller.dart';
+import 'package:mindaam/features/hosts/presentation/host_list_view.dart';
 import 'package:mindaam/features/profile/domain/me.dart';
 import 'package:mindaam/l10n/gen/app_localizations.dart';
 
-/// Placeholder home until the host list (callers) and verification (hosts)
-/// screens are built. Shows that login and onboarding worked end to end.
+/// Men see their coins and the "Online now" host list. Women see their
+/// verification status and earnings until the verification screens are built.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -19,6 +20,10 @@ class HomeScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final isHost = me.gender == Gender.female;
+    final greeting = Text(
+      l10n.homeGreeting(me.name ?? ''),
+      style: theme.textTheme.headlineSmall,
+    );
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.appName),
@@ -30,45 +35,47 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          try {
-            await ref.read(sessionControllerProvider.notifier).refreshMe();
-          } on Object catch (e) {
-            if (context.mounted) showError(context, e);
-          }
-        },
-        child: PageBody(
-          children: [
-            Text(
-              l10n.homeGreeting(me.name ?? ''),
-              style: theme.textTheme.headlineSmall,
+      body: isHost
+          ? RefreshIndicator(
+              onRefresh: () => _refreshMe(context, ref),
+              child: PageBody(
+                children: [
+                  greeting,
+                  const SizedBox(height: 20),
+                  _StatCard(
+                    label: l10n.homeVerification,
+                    value: _verificationLabel(l10n, me.verificationStatus),
+                  ),
+                  const SizedBox(height: 12),
+                  _StatCard(
+                    label: l10n.homeEarnings,
+                    value: '₹${(me.earningsPaise / 100).toStringAsFixed(2)}',
+                  ),
+                  const SizedBox(height: 20),
+                  Text(l10n.homeHostNext, style: theme.textTheme.bodyMedium),
+                ],
+              ),
+            )
+          : HostListView(
+              onRefresh: () => _refreshMe(context, ref),
+              header: [
+                greeting,
+                const SizedBox(height: 16),
+                _StatCard(
+                  label: l10n.homeCoins,
+                  value: l10n.homeCoinsValue(me.coinBalance),
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-            if (isHost) ...[
-              _StatCard(
-                label: l10n.homeVerification,
-                value: _verificationLabel(l10n, me.verificationStatus),
-              ),
-              const SizedBox(height: 12),
-              _StatCard(
-                label: l10n.homeEarnings,
-                value: '₹${(me.earningsPaise / 100).toStringAsFixed(2)}',
-              ),
-              const SizedBox(height: 20),
-              Text(l10n.homeHostNext, style: theme.textTheme.bodyMedium),
-            ] else ...[
-              _StatCard(
-                label: l10n.homeCoins,
-                value: l10n.homeCoinsValue(me.coinBalance),
-              ),
-              const SizedBox(height: 20),
-              Text(l10n.homeCallerNext, style: theme.textTheme.bodyMedium),
-            ],
-          ],
-        ),
-      ),
     );
+  }
+
+  static Future<void> _refreshMe(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref.read(sessionControllerProvider.notifier).refreshMe();
+    } on Object catch (e) {
+      if (context.mounted) showError(context, e);
+    }
   }
 
   static String _verificationLabel(

@@ -7,6 +7,7 @@ import 'package:mindaam/features/auth/presentation/login_screen.dart';
 import 'package:mindaam/features/auth/presentation/otp_screen.dart';
 import 'package:mindaam/features/auth/presentation/splash_screen.dart';
 import 'package:mindaam/features/home/presentation/home_screen.dart';
+import 'package:mindaam/features/hosts/presentation/host_profile_screen.dart';
 import 'package:mindaam/features/onboarding/presentation/consent_screen.dart';
 import 'package:mindaam/features/onboarding/presentation/gender_screen.dart';
 import 'package:mindaam/features/onboarding/presentation/profile_setup_screen.dart';
@@ -22,6 +23,9 @@ abstract final class Routes {
   static const profile = '/onboarding/profile';
   static const home = '/home';
   static const settings = '/settings';
+  static const host = '/hosts/:id';
+
+  static String hostFor(String id) => '/hosts/${Uri.encodeComponent(id)}';
 
   static String otpFor(LoginMethod method, String destination) => Uri(
     path: otp,
@@ -97,6 +101,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const ProfileSetupScreen(),
       ),
       GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen()),
+      GoRoute(
+        path: Routes.host,
+        builder: (_, state) =>
+            HostProfileScreen(hostId: state.pathParameters['id'] ?? ''),
+      ),
       GoRoute(
         path: Routes.settings,
         builder: (_, _) => const SettingsScreen(),

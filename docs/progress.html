@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mindaam build progress</title>
+<meta name="claude:search" content="A progress report for a video calling app build, comparing the code in the repository against a 19-module build plan. It shows the current stage, a status bar for every module, each step marked done, partial, to do or not checkable from code, and the ordered next steps. Similar to a project status dashboard or release readiness report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#141217);--soft:light-dark(#f8f7fa,#1c1a21);--ink:light-dark(#1d1a22,#eeebf3);--mut:light-dark(#625c72,#a49eb2);--line:light-dark(#e5e2ec,#312d39);
+--acc:light-dark(#b0315f,#f07aa5);--accs:light-dark(#f8e6ee,#3a1f2b);
+--done:light-dark(#1d7a52,#5fcf9b);--part:light-dark(#c98a12,#f0b851);--todo:light-dark(#dcd8e3,#3a3542);--unk:light-dark(#b9b3c6,#5a5466)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,"Segoe UI",system-ui,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);letter-spacing:-.02em}
+h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:16px}
+h3{font-size:17px}
+p{margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+header.band{background:var(--accs)}
+.lede{max-width:68ch;margin-top:14px;font-size:17px}
+.asof{color:var(--mut);font-size:14px;margin-top:10px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:28px}
+.fig{background:var(--bg);border-radius:12px;padding:16px 18px}
+.fig b{display:block;font:700 clamp(30px,3.6vw,40px)/1 Sora,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.fig span{color:var(--mut);font-size:14px}
+.fig.key{background:var(--acc);color:#fff}.fig.key span{color:#fff;opacity:.9}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:28px}
+.st{background:var(--bg);border-radius:12px;padding:14px 16px;border:2px solid transparent}
+.st.now{border-color:var(--acc)}
+.st small{display:block;color:var(--mut);font-size:13px}
+.st .now-tag{color:var(--acc);font-weight:600;font-size:13px}
+.bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--todo);margin-top:10px}
+.bar i{display:block;height:100%}
+.bar .d{background:var(--done)}.bar .p{background:var(--part)}.bar .u{background:var(--unk)}
+.key-row{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-bottom:18px}
+.key-row span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.mods{display:grid;gap:4px}
+.mod{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4.5em;gap:6px 16px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
+.mod:hover .nm{color:var(--acc)}
+.mod .bar{margin:0;height:12px}
+.mod .pc{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.mod .wk{display:block;color:var(--mut);font-size:13px;font-weight:400}
+@media(max-width:600px){.mod{grid-template-columns:minmax(0,1fr) 4em}.mod .bar{grid-column:1/-1;grid-row:2}}
+.next{display:grid;gap:10px;counter-reset:n;padding:0;margin:0;list-style:none}
+.next li{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:4px 12px;background:var(--soft);border-radius:12px;padding:14px 16px}
+.next li::before{counter-increment:n;content:counter(n);grid-row:span 2;width:2em;height:2em;border-radius:50%;background:var(--accs);color:var(--acc);font-weight:700;display:grid;place-items:center}
+.next li:first-child::before{background:var(--acc);color:#fff}
+.next p{color:var(--mut);font-size:15px}
+.risks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.risk{border-left:4px solid var(--acc);padding:4px 0 4px 14px}
+.risk p{color:var(--mut);font-size:15px;margin-top:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.ctrl button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.ctrl button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.det{display:grid;gap:16px}
+.card{background:var(--bg);border-radius:12px;padding:18px;scroll-margin-top:16px}
+.card header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline}
+.card header span{color:var(--mut);font-size:14px}
+.card ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:2px}
+.card li{display:grid;grid-template-columns:6.2em minmax(0,1fr);gap:2px 12px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.card li small{grid-column:2;color:var(--mut);font-size:14px}
+.tag{font-size:13px;font-weight:600;align-self:start;padding:1px 8px;border-radius:99px;text-align:center}
+.tag.d{background:color-mix(in srgb,var(--done) 18%,transparent);color:var(--done)}
+.tag.p{background:color-mix(in srgb,var(--part) 20%,transparent);color:light-dark(#8a5a00,#f0b851)}
+.tag.t{background:var(--soft);color:var(--mut);border:1px solid var(--line)}
+.tag.u{background:transparent;color:var(--mut);border:1px dashed var(--unk)}
+.gate{margin-top:12px;font-size:14px;color:var(--mut)}
+.gate b{color:var(--ink)}
+section.alt{background:var(--soft)}
+code{font-size:.9em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="in">
+  <h1>The backend is mostly written. The app now reaches the host list.</h1>
+  <p class="lede">The API has code for calls, billing, wallet, payouts, safety and admin, but no automated tests yet. The Flutter app covers login, onboarding, and the host list and host profile for men. The admin panel, CI, cloud setup and store work haven't started.</p>
+  <p class="asof">Checked against the code on 18 Dec 2026, after the host list was added, using the plan in <code>docs/build-checklist.html</code>. Done means the code exists. It does not mean it has been tested.</p>
+  <div class="figs" id="figs"></div>
+  <div class="stages" id="stages"></div>
+</div></header>
+
+<section class="band"><div class="in">
+  <h2>Every module, side by side</h2>
+  <div class="key-row">
+    <span style="--c:var(--done)">Done</span><span style="--c:var(--part)">Partial: usually API written, app screen missing</span><span style="--c:var(--todo)">To do</span><span style="--c:var(--unk)">Can't tell from code (accounts, design, legal)</span>
+  </div>
+  <div class="mods" id="mods"></div>
+</div></section>
+
+<section class="band alt"><div class="in">
+  <h2>What to build next</h2>
+  <ol class="next">
+    <li><h3>Host online switch and live updates</h3><p>Module 6. The app needs a switch that calls <code>/presence/online</code>, a heartbeat, and a Socket.IO connection so the list updates by itself.</p></li>
+    <li><h3>Host verification screens for women</h3><p>Module 5. Selfie and ID upload using the existing signed-upload API, and a status screen that shows the reason for a rejection.</p></li>
+    <li><h3>Video and audio calling in the app</h3><p>Module 7. Add Agora, the call screen, and incoming calls (CallKit on iPhone). This needs an Agora account, Xcode and real phones. Chrome can't do it.</p></li>
+    <li><h3>API tests and a CI pipeline</h3><p>Modules 2, 14 and 15. The API has no tests, and billing has a 95% coverage target. Add a GitHub Actions workflow so every pull request runs the tests.</p></li>
+    <li><h3>Coin store, wallet and earnings screens</h3><p>Modules 8 and 10. Their APIs exist. The app screens, and the in-app purchase products in App Store Connect and Play Console, don't yet.</p></li>
+    <li><h3>Admin panel</h3><p>Module 13. Every admin API endpoint exists, but <code>apps/admin</code> is an empty folder.</p></li>
+  </ol>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Fix these before they cause trouble</h2>
+  <div class="risks">
+    <div class="risk"><h3>The app isn't in git</h3><p>All of <code>apps/</code> is untracked. The Flutter app has never been committed, so a lost laptop means it's gone.</p></div>
+    <div class="risk"><h3>API code has no tests</h3><p>Billing and payouts move money. Nothing checks them automatically yet.</p></div>
+    <div class="risk"><h3>Stray Flutter files in the API folder</h3><p><code>services/api</code> has a <code>lib/</code>, <code>pubspec.yaml</code> and <code>web/</code> that a wrong <code>flutter create</code> run added. They should be deleted.</p></div>
+    <div class="risk"><h3>No dev, staging and prod builds</h3><p>The app has a single build. The three flavors listed in <code>docs/environments.md</code> haven't been set up.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="in">
+  <h2>Every step, by module</h2>
+  <div class="ctrl" role="group" aria-label="Show steps">
+    <button id="f-all" data-f="all" aria-pressed="true">All steps</button>
+    <button id="f-open" data-f="open" aria-pressed="false">Still pending</button>
+    <button id="f-p" data-f="p" aria-pressed="false">Partial</button>
+    <button id="f-d" data-f="d" aria-pressed="false">Done</button>
+  </div>
+  <div class="det" id="det"></div>
+</div></section>
+
+<script>
+{
+// status: d done · p partial · t to do · u can't tell from code
+const M = [
+ {id:"m00",n:"Project setup & accounts",w:"Week 1",s:"plan",i:[
+  ["Register company, GST, and get a D-U-N-S number for Apple","u"],
+  ["Apple Developer Program (Organization) account","u"],
+  ["Google Play Console account","u"],
+  ["Create AWS (Mumbai region), Firebase, and Agora/ZEGOCLOUD accounts","u"],
+  ["Create GitHub monorepo: apps/mobile, apps/admin, services/api, e2e","d","Folders exist; apps/admin and e2e are empty"],
+  ["Branch protection on main, PR template, CODEOWNERS, conventional commits","p","PR template and CODEOWNERS are in .github; branch protection is set on GitHub, not checkable here"],
+  ["Secrets manager set up; no keys in the repo; .env.example files","p","Local .env files exist; no .env.example yet"],
+  ["Define dev / staging / production environments and app flavors","p","Written down in docs/environments.md; app flavors not built"],
+  ["Task board with one epic per module on this page","u"]]},
+ {id:"m01",n:"Product design",w:"Weeks 1–2",s:"plan",i:[
+  ["User flows for male caller and female host","u"],["Wireframes for every MVP screen","u"],
+  ["UI kit: colours, type, buttons, cards, call screen, coin store","u"],["High-fidelity screens in Figma, light and dark","u"],
+  ["Admin panel wireframes","u"],
+  ["Lock coin packs, call rates and host earning rules","p","Sample packs and rates are in the seed data; business sign-off not recorded"],
+  ["Terms, privacy policy, host guidelines, refund policy","u"]]},
+ {id:"m02",n:"Backend foundation",w:"Weeks 3–4",s:"found",gate:"API boots in Docker, health check green, first unit and integration test pass in CI.",gm:false,i:[
+  ["NestJS project with TypeScript strict mode, ESLint, Prettier","d"],
+  ["PostgreSQL with Prisma; first migration and seed script","d","3 migrations, 19 tables, seed with test users"],
+  ["Redis connection for presence, rate limits and call state","d"],
+  ["Docker Compose for local API + Postgres + Redis","t","Local setup uses Homebrew Postgres and Redis instead"],
+  ["Typed config validation, structured JSON logging, request ids","d"],
+  ["Global error handler and consistent error response shape","d"],
+  ["OpenAPI (Swagger) docs generated from code","d","Served at /docs in dev"],
+  ["Health and readiness endpoints","d"],
+  ["Jest set up with coverage report and 80% threshold","p","Jest is configured, but there are 0 test files"],
+  ["Integration test harness with Testcontainers (real Postgres and Redis)","p","jest.int.config.js exists; no tests"]]},
+ {id:"m03",n:"Flutter app foundation",w:"Weeks 3–4",s:"found",gate:"App runs on iPhone simulator and Android emulator in all three flavors.",gm:false,i:[
+  ["Flutter project, iOS deployment target 15+, Android minSdk 24","d"],
+  ["Flavors for dev / staging / prod with separate bundle ids","t","One Runner scheme; environment picked with --dart-define"],
+  ["Feature-first folder structure, Riverpod, go_router","d"],
+  ["Dio API client with auth interceptor, retry, typed models (freezed)","d"],
+  ["Theme and shared widgets from the UI kit","d"],
+  ["Localization setup (English first, room for Malayalam, Tamil, Hindi)","d","English only so far"],
+  ["very_good_analysis lints, zero warnings policy","d","flutter analyze: no issues"],
+  ["flutter_test + mocktail set up, coverage via lcov","d","45 tests, all passing"],
+  ["Golden test setup for key widgets","t"]]},
+ {id:"m04",n:"Login & onboarding",w:"Week 5",s:"feat",i:[
+  ["Phone OTP login (Firebase Auth or MSG91) with resend timer","d","MSG91 in production, code printed to the API log in dev; 30-second resend"],
+  ["Email login with verification link or code","d"],
+  ["API issues access + refresh tokens; refresh rotation","d"],
+  ["Gender choice at sign-up, locked after save","d"],
+  ["18+ confirmation and terms acceptance stored with timestamp","d"],
+  ["Profile setup: name, date of birth, languages, photos","p","Name, date of birth and languages done; photos missing"],
+  ["In-app account deletion (Apple rule 5.1.1)","d"],
+  ["OTP and login rate limits per phone and per IP","d","Per phone, and 20 an hour per IP"],
+  ["Unit tests: token service, OTP verification, gender lock","p","App session tests exist; no API tests"],
+  ["Widget tests: login, OTP and profile screens","p","Login screen only"],
+  ["API integration tests: sign-up, login, refresh, delete","t"]]},
+ {id:"m05",n:"Host verification",w:"Week 5",s:"feat",i:[
+  ["Live selfie capture in app","p","API accepts it; app screen not built"],
+  ["ID document upload to S3 with signed URLs, encrypted at rest","p","Signed upload API done (S3 or local disk); app screen not built"],
+  ["Verification status screen: pending, approved, rejected with reason","p","Home screen shows a status card; full screen not built"],
+  ["Unapproved hosts never appear in the list (enforced in API)","d"],
+  ["Delete ID files after decision (data-retention rule)","d"],
+  ["Tests: unapproved host cannot go online or receive calls","t"]]},
+ {id:"m06",n:"Presence & host list",w:"Week 6",s:"feat",i:[
+  ["Socket.IO gateway with JWT auth","d","API side; the app doesn't connect yet"],
+  ["Host Online / Offline switch; presence stored in Redis with heartbeat expiry","p","API done; app switch not built"],
+  ["Busy status while in a call","d"],
+  ["Online list for men: paginated, filter by language, live updates","p","API and app screen done, with paging and the language filter; live updates wait for the socket connection (pull down to refresh for now)"],
+  ["Host profile page with call buttons and price per minute","d","Buttons are off while she is busy or offline; warns when coins are below one minute; the call itself comes in module 7"],
+  ["Record online sessions (for online-time bonus)","d"],
+  ["Unit tests: presence expiry, busy state, list filters","t"],
+  ["Widget tests: list states (loading, empty, error, live update)","p","Loading, empty, error, retry, filter and profile covered; live update waits for the socket"]]},
+ {id:"m07",n:"Video & audio calling",w:"Weeks 6–9",s:"feat",gate:"Two real phones complete a 10-minute video call with the app closed on the receiver's side at the start.",gm:false,i:[
+  ["Integrate agora_rtc_engine; camera and mic permissions with clear prompts","t"],
+  ["API issues short-lived channel tokens per call","d"],
+  ["Call state machine on server: ringing → accepted → live → ended (with end reason)","d"],
+  ["Call screen: mute, camera flip, speaker, end, live coin counter, timer","t"],
+  ["iOS: PushKit VoIP push + CallKit incoming call UI","p","API sends the VoIP push; app side not built"],
+  ["Android: full-screen incoming call notification","p","API sends the FCM data push; app side not built"],
+  ["30-second ring timeout, decline, missed call record","p","API handles it; app side not built"],
+  ["Network drop handling and reconnection window","t"],
+  ["Background audio mode; call continues when app is backgrounded","t"],
+  ["Unit tests: call state machine, every transition and illegal transition","t"],
+  ["Manual test matrix on real devices: iPhone SE, 13, 15; 3 Android brands; 4G and Wi-Fi","t"]]},
+ {id:"m08",n:"Wallet & coin purchase",w:"Weeks 10–11",s:"feat",i:[
+  ["Create consumable products in App Store Connect and Play Console","u"],
+  ["Coin store screen using in_app_purchase","t"],
+  ["Server-side receipt verification (App Store Server API, Play Developer API)","d","Plus a fake verifier for dev"],
+  ["Unique transaction id; one credit per purchase even on retry","d"],
+  ["App Store Server Notifications and Play RTDN for refunds","d"],
+  ["Ledger table: every coin movement is a row; balance derived and cached","d"],
+  ["Wallet screen with balance and purchase history","p","API done; the app shows the coin balance only"],
+  ["Unit tests: ledger maths, duplicate receipt, refund reversal","t"],
+  ["Sandbox purchase test on iPhone (sandbox tester) and Play license tester","t"]]},
+ {id:"m09",n:"Per-minute billing engine",w:"Weeks 11–12",s:"feat",gate:"Billing module coverage ≥ 95%; zero ledger mismatches across 500 simulated calls.",gm:false,i:[
+  ["Block call start if balance is below one minute","d"],
+  ["Server deducts per minute while both heartbeats are alive","d"],
+  ["Low-balance warning event to caller; auto end when coins run out","d"],
+  ["Stop billing at last heartbeat on disconnect","d"],
+  ["Reconcile with calling SDK usage webhook; flag mismatches","d"],
+  ["Credit host earnings at call end in the same transaction","d"],
+  ["Row locks so two parallel calls cannot overspend one wallet","d"],
+  ["Unit tests for every billing rule; 95% coverage on billing module","t"],
+  ["Integration tests: full call billed correctly against real Postgres","t"],
+  ["Failure tests: caller kills app, host loses network, server restart mid-call","t"]]},
+ {id:"m10",n:"Host earnings & payouts",w:"Week 12",s:"feat",i:[
+  ["Earnings screen: today, this week, per call, online time","p","API done; the app shows the total only"],
+  ["Online-time bonus rule (only counts with good answer rate)","d"],
+  ["PAN and bank / UPI details with verification","p","API done; app screen not built"],
+  ["Withdrawal request with minimum amount","p","API done; app screen not built"],
+  ["RazorpayX or Cashfree payout integration with webhooks","d","RazorpayX"],
+  ["Tax deduction rule confirmed with CA and applied","u"],
+  ["Tests: earning calculation, bonus rule, payout state changes","t"]]},
+ {id:"m11",n:"Safety & moderation",w:"Weeks 12–13",s:"feat",i:[
+  ["Report button on call screen and profile; ends call instantly","p","API done; app buttons not built"],
+  ["Block: blocked user never sees or calls the blocker","p","Enforced in the API list; app buttons not built"],
+  ["Periodic frame snapshots checked for nudity; auto end and flag","d","AWS Rekognition, API side"],
+  ["Automatic suspension after repeated reports","d","3 reporters within 7 days"],
+  ["In-app support contact (Apple rule 1.2)","p","API done (GET /support); app screen not built"],
+  ["Tests: block rules in list, call start and push","t"]]},
+ {id:"m12",n:"Notifications",w:"Week 13",s:"feat",i:[
+  ["FCM + APNs setup for normal push","p","API sender done; app not set up"],
+  ["Missed call, payout status, verification result, offers","p","API side only"],
+  ["Notification settings screen","p","API done; app screen not built"]]},
+ {id:"m13",n:"Admin panel (React)",w:"Weeks 12–14",s:"feat",i:[
+  ["React + Vite + TypeScript admin app with role-based login","t","apps/admin is empty; the admin login API exists"],
+  ["Dashboard: online hosts, live calls, revenue, coins sold, payouts due","p","API ready; UI not built"],
+  ["Host verification queue","p","API ready; UI not built"],
+  ["User search, wallet and call history, block / unblock","p","API ready; UI not built"],
+  ["Reports queue with actions","p","API ready; UI not built"],
+  ["Edit coin packs, call rates, host rates, bonus rules","p","API ready; UI not built"],
+  ["Approve payouts, export statements","p","API ready, including CSV export; UI not built"],
+  ["Manual coin credit / refund, always logged with admin id","p","API ready; UI not built"],
+  ["Audit log of every admin action","p","API ready; UI not built"],
+  ["Vitest + React Testing Library unit tests, 70% coverage","t"]]},
+ {id:"m14",n:"Test strategy & coverage",w:"All project",s:"qa",gate:"No pull request merges if any test fails or coverage drops below the gate.",gm:false,i:[
+  ["Write test plan: unit → widget/component → integration → E2E","t"],
+  ["Coverage gates: API 80%, billing 95%, Flutter 70%, admin 70%","t"],
+  ["Shared test data factories and seeded staging users","p","Local seed users exist"],
+  ["Playwright project in /e2e with TypeScript, trace on failure","t","e2e folder is empty"],
+  ["Playwright E2E: admin login, approve host, block user, edit pricing, approve payout","t"],
+  ["Playwright API tests: sign-up, buy coins (sandbox), start call, billing ticks, end call","t"],
+  ["Playwright E2E on Flutter web build for login and list screens (smoke only)","t","The web build now works, so this is possible"],
+  ["Mobile E2E with Patrol (integration_test): login, list, start call, coin store","t"],
+  ["Golden tests for call screen, list card, wallet","t"],
+  ["API contract tests generated from OpenAPI so app and API stay in sync","t"],
+  ["k6 load test: 2,000 concurrent online hosts, 500 live calls, billing ticks","t"],
+  ["OWASP ZAP scan of API and admin; dependency audit","t"],
+  ["Accessibility checks: screen reader labels, text scaling","t"],
+  ["Release regression checklist on real devices before every store build","t"]]},
+ {id:"m15",n:"CI/CD pipelines",w:"Week 3 onward",s:"qa",gate:"Merge to main → staging live and E2E green within 20 minutes, with no manual steps.",gm:false,i:[
+  ["GitHub Actions on every PR: format, lint, analyze, unit tests for changed apps","t","No .github/workflows yet"],
+  ["Upload coverage to Codecov; fail PR below thresholds","t"],
+  ["Integration tests job with Postgres and Redis service containers","t"],
+  ["Cache pub, npm and Gradle; path filters so only changed apps build","t"],
+  ["Build API Docker image, scan it, push to ECR on merge to main","t"],
+  ["Run database migrations as a separate deploy step","t"],
+  ["Auto deploy API and admin to staging on merge to main","t"],
+  ["Run Playwright E2E against staging after each deploy; upload report and traces","t"],
+  ["Fastlane for iOS signing (match) and Android signing","t"],
+  ["iOS build on macOS runner (or Codemagic) and upload to TestFlight","t"],
+  ["Android AAB build and upload to Play internal testing track","t"],
+  ["Production deploy on git tag with manual approval","t"],
+  ["One-click rollback to previous API image","t"],
+  ["Automatic version and build numbers, changelog from commits","t"]]},
+ {id:"m16",n:"Infrastructure & monitoring",w:"Weeks 4–15",s:"ops",i:[
+  ["Terraform for VPC, ECS, RDS, ElastiCache, S3, CloudFront","t"],
+  ["Staging environment matching production at smaller size","t"],
+  ["RDS automated backups and a tested restore","t"],
+  ["Sentry for API and admin; Firebase Crashlytics for the app","t"],
+  ["Dashboards: live calls, call failures, billing errors, payment failures","t"],
+  ["Alerts to on-call for API errors, billing mismatch, payment webhook failures","t"],
+  ["Uptime checks and status page","t"],
+  ["Autoscaling rules for API and socket servers","t"]]},
+ {id:"m17",n:"Store submission & launch",w:"Weeks 15–16",s:"launch",i:[
+  ["App Store and Play listing: name, description, screenshots, 18+ rating","t"],
+  ["Privacy labels and Play Data safety form","t"],
+  ["Reviewer demo accounts (caller with coins, host online during review)","t"],
+  ["Review notes explaining moderation, verification and IAP","t"],
+  ["TestFlight and Play closed beta with 20+ real hosts","t"],
+  ["Submit to App Store and Play Store","t"],
+  ["Fix review feedback and resubmit","t"],
+  ["Production launch, phased release","t"]]},
+ {id:"m18",n:"After launch",w:"Ongoing",s:"launch",i:[
+  ["First two weeks: daily review of crashes, call failures and refunds","t"],
+  ["Funnel analytics: install → sign-up → first purchase → first call","t"],
+  ["Plan phase 2: text chat, gifts, random match, referrals","t"]]}
+];
+const STAGES = [
+ {k:"plan",n:"Plan & accounts"},{k:"found",n:"Foundations"},{k:"feat",n:"Features",now:true},
+ {k:"qa",n:"Testing & CI"},{k:"ops",n:"Cloud & monitoring"},{k:"launch",n:"Store & launch"}];
+const LBL = {d:"Done",p:"Partial",t:"To do",u:"Can't tell"};
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const count = items => { const c={d:0,p:0,t:0,u:0}; items.forEach(x=>c[x[1]]++); return c; };
+const pct = c => { const n=c.d+c.p+c.t+c.u; return n?Math.round((c.d+c.p*.5)/n*100):0; };
+const bar = c => { const n=c.d+c.p+c.t+c.u; return `<div class="bar" role="img" aria-label="${c.d} done, ${c.p} partial, ${c.t} to do, ${c.u} can't tell"><i class="d" style="width:${c.d/n*100}%"></i><i class="p" style="width:${c.p/n*100}%"></i><i class="u" style="width:${c.u/n*100}%"></i></div>`; };
+
+const all = M.flatMap(m=>m.i);
+const tot = count(all);
+document.getElementById("figs").innerHTML = [
+ [pct(tot)+"%","overall, counting partial as half","key"],
+ [tot.d+" of "+all.length,"steps done"],
+ [tot.p,"partial, mostly app screens still missing"],
+ [tot.t,"steps not started"],
+ ["0","API test files (app has 45 passing tests)"]
+].map(([b,s,k])=>`<div class="fig ${k||""}"><b>${b}</b><span>${s}</span></div>`).join("");
+
+document.getElementById("stages").innerHTML = STAGES.map(s=>{
+ const c = count(M.filter(m=>m.s===s.k).flatMap(m=>m.i));
+ return `<div class="st ${s.now?"now":""}"><h3>${s.n}</h3><small>${s.now?'<span class="now-tag">Current stage · </span>':""}${pct(c)}% complete</small>${bar(c)}</div>`;
+}).join("");
+
+document.getElementById("mods").innerHTML = M.map(m=>{
+ const c = count(m.i);
+ return `<a class="mod" href="#${m.id}"><span class="nm">${esc(m.n)}<span class="wk">${esc(m.w)} · ${c.d} done, ${c.p} partial, ${c.t} to do</span></span>${bar(c)}<span class="pc">${pct(c)}%</span></a>`;
+}).join("");
+
+const det = document.getElementById("det");
+function render(f){
+ det.innerHTML = M.map(m=>{
+  const rows = m.i.filter(x=> f==="all" || (f==="open" ? x[1]!=="d" : x[1]===f));
+  if(!rows.length) return "";
+  const c = count(m.i);
+  return `<article class="card" id="${m.id}"><header><h3>${esc(m.n)}</h3><span>${esc(m.w)} · ${pct(c)}%</span></header>
+   <ul>${rows.map(x=>`<li><span class="tag ${x[1]}">${LBL[x[1]]}</span><span>${esc(x[0])}</span>${x[2]?`<small>${esc(x[2])}</small>`:""}</li>`).join("")}</ul>
+   ${m.gate?`<p class="gate"><b>Gate not met yet:</b> ${esc(m.gate)}</p>`:""}</article>`;
+ }).join("");
+}
+document.querySelectorAll(".ctrl button").forEach(b=>b.addEventListener("click",()=>{
+ document.querySelectorAll(".ctrl button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+ render(b.dataset.f);
+}));
+render("all");
+
+addEventListener("claude:export",e=>e.detail.setRows("#det",M.flatMap(m=>m.i.map(x=>({Module:m.n,Weeks:m.w,Step:x[0],Status:LBL[x[1]],Notes:x[2]||""})))));
+}
+</script>
+</body>
+</html>

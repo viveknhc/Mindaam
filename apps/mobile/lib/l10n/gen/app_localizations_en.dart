@@ -191,8 +191,78 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeCallerNext =>
-      'Host list and calling are coming in the next build.';
+  String get hostsTitle => 'Online now';
+
+  @override
+  String get hostsAllLanguages => 'All languages';
+
+  @override
+  String get hostsEmpty => 'No hosts are online right now.';
+
+  @override
+  String hostsEmptyLanguage(String language) {
+    return 'No hosts who speak $language are online right now.';
+  }
+
+  @override
+  String get hostsEmptyHint => 'Pull down to check again.';
+
+  @override
+  String get hostsLoadFailed => 'We couldn\'t load the host list.';
+
+  @override
+  String get hostOnline => 'Online';
+
+  @override
+  String get hostBusy => 'In a call';
+
+  @override
+  String get hostOffline => 'Offline';
+
+  @override
+  String hostNameAge(String name, int age) {
+    return '$name, $age';
+  }
+
+  @override
+  String hostRating(String rating, int count) {
+    return '$rating ($count)';
+  }
+
+  @override
+  String get hostNew => 'New';
+
+  @override
+  String hostCoinsPerMinute(int coins) {
+    return '$coins coins/min';
+  }
+
+  @override
+  String get hostVideoCall => 'Video call';
+
+  @override
+  String get hostVoiceCall => 'Voice call';
+
+  @override
+  String get hostAbout => 'About';
+
+  @override
+  String get hostLanguages => 'Speaks';
+
+  @override
+  String get hostCannotCall =>
+      'You can call her when she\'s online and not in a call.';
+
+  @override
+  String hostNeedCoins(int coins) {
+    return 'You need at least $coins coins for one minute of this call.';
+  }
+
+  @override
+  String get hostCallingNext => 'Calling arrives in the next build.';
+
+  @override
+  String get hostLoadFailed => 'We couldn\'t load this profile.';
 
   @override
   String get homeEarnings => 'Earnings';
